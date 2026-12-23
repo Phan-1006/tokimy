@@ -9,7 +9,7 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 ![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
 
 - 6 horloges : classique, empilée, aiguilles, anneau, en toutes lettres, japonaise (kanji à la verticale)
-- 5 widgets : météo, système, musique, agenda, sorties anime
+- 6 widgets : météo, système, musique, agenda, contributions GitHub, sorties anime
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
 - aperçu du résultat en un clic
@@ -62,6 +62,10 @@ Le widget **Agenda** montre vos prochains événements de la semaine, regroupés
 - **khal** : si khal est installé, un interrupteur ajoute ses agendas.
 
 Les répétitions, les dates sautées, les occurrences déplacées et les fuseaux horaires sont pris en compte. Sans connexion, le dernier état reste affiché. Il faut `python-icalendar` et `python-dateutil` (`./tokimy status` vérifie).
+
+## GitHub
+
+Le widget **GitHub** dessine vos contributions des 26 dernières semaines, aux couleurs du widget (donc du fond d'écran), avec le total de l'année, la série de jours en cours et votre record. Dans Réglages › GitHub, entrez votre nom d'utilisateur : pas de jeton, c'est la même page publique que votre profil. Rafraîchi toutes les heures.
 
 ## Pour les otakus
 
@@ -144,6 +148,8 @@ Un thème ne contient que des réglages, jamais de code : tout champ inconnu est
 ## Vie privée
 
 L'adresse d'un agenda est secrète : elle reste dans votre `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème. Seul le serveur de l'agenda la reçoit, pour envoyer vos événements, gardés en cache dans `~/.cache/tokimy/agenda/`.
+
+Le widget GitHub n'envoie que votre nom d'utilisateur à github.com ; il n'est pas mis dans les thèmes.
 
 Le widget Sorties anime, s'il est posé, envoie à [AniList](https://anilist.co) vos recherches et la liste des animes suivis ; les affiches viennent aussi de son site. Cette liste ne fait pas partie des thèmes.
 

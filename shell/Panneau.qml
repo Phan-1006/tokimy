@@ -527,6 +527,20 @@ Rectangle {
                 }
                 Note { text: Tokimy.tr("Google Agenda : Paramètres › votre agenda › « Adresse secrète au format iCal ». L'adresse reste sur cet ordinateur et n'entre jamais dans un thème.", "Google Calendar: Settings › your calendar › “Secret address in iCal format”. The address stays on this computer and never goes into a theme.") }
 
+                Titre { text: "GitHub" }
+                Note { visible: Tokimy.githubUtilisateur !== ""; text: Tokimy.tr("Compte : @", "Account: @") + Tokimy.githubUtilisateur }
+                Champ {
+                    width: parent.width
+                    indice: Tokimy.tr("Nom d'utilisateur GitHub, puis Entrée (vide = aucun)", "GitHub username, then Enter (empty = none)")
+                    Component.onCompleted: texte = Tokimy.githubUtilisateur
+                    onValide: Tokimy.choisirGithub(texte)
+                }
+                Note {
+                    visible: Tokimy.github?.erreur === "introuvable" || Tokimy.github?.erreur === "nom"
+                    text: Tokimy.tr("Ce compte GitHub n'existe pas.", "This GitHub account doesn't exist.")
+                }
+                Note { text: Tokimy.tr("Seul le nom est envoyé à github.com, pour lire vos contributions publiques. Aucun jeton.", "Only the name is sent to github.com to read your public contributions. No token.") }
+
                 Titre { text: Tokimy.tr("Fond d'écran", "Wallpaper") }
                 Note { text: Tokimy.fond || Tokimy.tr("Non détecté. Indiquez l'image utilisée.", "Not detected. Enter the image in use.") }
                 Champ {

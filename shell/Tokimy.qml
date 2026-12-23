@@ -34,6 +34,7 @@ Singleton {
         { type: "systeme", nom: tr("Système", "System"), fichier: "WidgetSysteme.qml", icone: "memory", horloge: false },
         { type: "musique", nom: tr("Musique", "Music"), fichier: "WidgetMusique.qml", icone: "music_note", horloge: false },
         { type: "agenda", nom: tr("Agenda", "Calendar"), fichier: "WidgetAgenda.qml", icone: "event", horloge: false },
+        { type: "github", nom: "GitHub", fichier: "WidgetGithub.qml", icone: "commit", horloge: false },
         { type: "anime", nom: tr("Sorties anime", "Anime"), fichier: "WidgetAnime.qml", icone: "live_tv", horloge: false },
         { type: "texte", nom: tr("Texte", "Text"), fichier: "WidgetTexte.qml", icone: "title", horloge: false, exemple: tr("Mon texte", "My text") },
         // « local » : reste sur cet ordinateur, jamais dans un thème partagé
@@ -69,6 +70,7 @@ Singleton {
     property bool heure24: true
     property var ville: null // { nom, lat, lon }
     property var agendaSources: [] // adresses iCal, fichiers .ics ou « khal » : jamais dans un thème
+    property string githubUtilisateur: "" // jamais dans un thème non plus
     property var animes: [] // suivis : { id, titre }
     property string fondManuel: ""
     property bool charge: false
@@ -135,6 +137,7 @@ Singleton {
             r.heure24 = c.heure24 !== false;
             r.ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
             r.agendaSources = Array.isArray(c.agenda) ? c.agenda.filter(a => typeof a === "string" && a && a.length < 2000).slice(0, 10) : [];
+            r.githubUtilisateur = typeof c.github === "string" && /^[A-Za-z0-9-]{1,39}$/.test(c.github) ? c.github : "";
             r.animes = (Array.isArray(c.animes) ? c.animes : []).filter(a => a && Number.isInteger(a.id) && a.id > 0 && typeof a.titre === "string").slice(0, 30);
             r.fondManuel = typeof c.fond === "string" ? c.fond : "";
             r.charge = true;
@@ -153,7 +156,7 @@ Singleton {
     function sauver(): void { if (charge) sauvegarde.restart(); }
     function ecrire(): void {
         sauvegarde.stop();
-        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
+        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, github: githubUtilisateur, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
         fichier.setText(dernierTexte);
     }
 
@@ -609,6 +612,32 @@ Singleton {
     function nomAgenda(source: string): string {
         const m = /^(?:https?|webcals?):\/\/([^\/]+)/.exec(source);
         return source === "khal" ? "khal" : m ? `${m[1]}/…` : source.replace(home, "~");
+    }
+
+    // ---------- GitHub ----------
+    property var github: null
+    readonly property bool veutGithub: githubUtilisateur !== "" && present("github")
+
+    Script { id: githubProc }
+    Timer {
+        interval: r.github && !r.github.erreur && !r.github.cache ? 60 * 60000 : 5 * 60000
+        running: r.veutGithub
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserGithub()
+    }
+    function actualiserGithub(): void {
+        if (githubUtilisateur)
+            githubProc.lancer(["python3", `${scripts}/github.py`, "contributions", githubUtilisateur], v => { r.github = v; });
+    }
+    function choisirGithub(nom: string): void {
+        const n = nom.trim().replace(/^@/, "").replace(/^https?:\/\/github\.com\//, "").replace(/\/.*$/, "");
+        if (n !== "" && !/^[A-Za-z0-9-]{1,39}$/.test(n))
+            return;
+        githubUtilisateur = n;
+        github = null;
+        actualiserGithub();
+        sauver();
     }
 
     // ---------- Anime ----------
