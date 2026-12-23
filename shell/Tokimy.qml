@@ -44,14 +44,19 @@ Singleton {
         { type: "image", nom: tr("Image, GIF", "Image, GIF"), fichier: "WidgetImage.qml", icone: "image", horloge: false, local: true },
         { type: "commande", nom: tr("Commande", "Command"), fichier: "WidgetCommande.qml", icone: "terminal", horloge: false, local: true, exemple: "uptime -p" },
         { type: "conky", nom: "Conky", fichier: "WidgetConky.qml", icone: "monitoring", horloge: false, local: true },
-        { type: "perso", nom: tr("Personnel", "Custom"), fichier: "", icone: "extension", horloge: false, local: true }
+        { type: "perso", nom: tr("Personnel", "Custom"), fichier: "", icone: "extension", horloge: false, local: true },
+        // Style du HUD de bureau de Caelestia, mêmes sources de données
+        { type: "hud-meteo", nom: tr("Météo", "Weather"), fichier: "HudMeteo.qml", icone: "partly_cloudy_day", horloge: false, hud: true },
+        { type: "hud-taches", nom: tr("À faire", "To-do"), fichier: "HudTaches.qml", icone: "checklist", horloge: false, hud: true },
+        { type: "hud-agenda", nom: "Agenda", fichier: "HudAgenda.qml", icone: "event_note", horloge: false, hud: true }
     ]
     // Widgets de l'utilisateur : des fichiers QML dans ce dossier
     readonly property string dossierPerso: config.replace(/[^\/]*$/, "") + "widgets"
     property var persos: []
     property var persosRefuses: []
     function nomPerso(f: string): string { return f.replace(/\.qml$/, "").replace(/[-_]+/g, " "); }
-    readonly property var ajoutables: catalogue.filter(c => c.type !== "perso")
+    readonly property var ajoutablesHud: catalogue.filter(c => c.hud)
+    readonly property var ajoutables: catalogue.filter(c => c.type !== "perso" && !c.hud)
         .concat(persos.map(f => ({ type: "perso", nom: nomPerso(f), icone: "extension", contenu: f })))
     function source(w: var): string {
         if (w.type === "perso")
@@ -658,6 +663,11 @@ Singleton {
     // Thème de couleurs du shell : Caelestia, sinon pywal ou wallust (~/.cache/wal/colors.json)
     property var shellCaelestia: []
     property var shellWal: []
+    // Textes sur fond sombre du shell (onSurface, onSurfaceVariant), pour les widgets du HUD
+    property color texteCaelestia1: "transparent"
+    property color texteCaelestia2: "transparent"
+    property color texteWal1: "transparent"
+    property color texteWal2: "transparent"
     readonly property var shellPalette: shellCaelestia.length ? shellCaelestia : shellWal
     readonly property string shellNom: shellCaelestia.length ? "Caelestia" : shellWal.length ? "pywal" : ""
 
@@ -671,6 +681,8 @@ Singleton {
                 const c = JSON.parse(text()).colours;
                 r.accentCaelestia = `#${c.primary}`;
                 r.shellCaelestia = [c.primary, c.secondary, c.tertiary].filter(h => /^[0-9a-fA-F]{6}$/.test(h)).map(h => `#${h}`);
+                r.texteCaelestia1 = /^[0-9a-fA-F]{6}$/.test(c.onSurface) ? `#${c.onSurface}` : "transparent";
+                r.texteCaelestia2 = /^[0-9a-fA-F]{6}$/.test(c.onSurfaceVariant) ? `#${c.onSurfaceVariant}` : "transparent";
             } catch (e) {}
         }
     }
@@ -681,8 +693,10 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                const c = JSON.parse(text()).colors;
+                const j = JSON.parse(text()), c = j.colors;
                 r.shellWal = [c.color4, c.color5, c.color6].filter(h => /^#[0-9a-fA-F]{6}$/.test(h));
+                r.texteWal1 = /^#[0-9a-fA-F]{6}$/.test(j.special?.foreground) ? j.special.foreground : "transparent";
+                r.texteWal2 = /^#[0-9a-fA-F]{6}$/.test(c.color7) ? c.color7 : "transparent";
             } catch (e) {}
         }
     }
@@ -717,9 +731,17 @@ Singleton {
         if (choix === "noir") return "#101014";
         if (choix === "accent") return lisible(accent, clarteFond);
         if (choix.startsWith("fond")) return lisible(palette[(Number(choix[4]) - 1) % palette.length], clarteFond);
-        if (choix.startsWith("shell")) return shellPalette.length ? lisible(shellPalette[(Number(choix[5]) - 1) % shellPalette.length], clarteFond) : couleur("auto", clarteFond);
+        // les couleurs du shell restent exactes tant qu'elles se lisent sur le fond
+        if (choix.startsWith("shell")) return shellPalette.length ? ajuster(shellPalette[(Number(choix[5]) - 1) % shellPalette.length], clarteFond) : couleur("auto", clarteFond);
         if (choix.startsWith("#")) return choix;
         return nuance(accent, 0.55, clarteFond > 0.55 ? 0.14 : 0.92);
+    }
+
+    // Textes des widgets du HUD : ceux du shell s'ils vont avec la teinte (clair avec clair), sinon tirés d'elle
+    function texteHud(teinte: color, second: bool): color {
+        const s = shellCaelestia.length ? (second ? texteCaelestia2 : texteCaelestia1) : (second ? texteWal2 : texteWal1);
+        const clair = teinte.hslLightness > 0.5;
+        return s.a > 0 && (s.hslLightness > 0.5) === clair ? s : nuance(teinte, 0.15, clair ? (second ? 0.7 : 0.9) : (second ? 0.32 : 0.14));
     }
 
     // Accorde tous les widgets au fond d'écran en une fois
@@ -782,6 +804,25 @@ Singleton {
         actualiserMeteo();
         sauver();
     }
+
+    // ---------- Météo du HUD : wttr.in comme Caelestia, à la ville choisie sinon au lieu deviné ----------
+    property var hudMeteo: null
+    readonly property bool veutHudMeteo: charge && present("hud-meteo")
+
+    Script { id: hudMeteoProc }
+    Timer {
+        interval: r.hudMeteo && !r.hudMeteo.cache && !r.hudMeteo.erreur ? 30 * 60000 : 2 * 60000
+        running: r.veutHudMeteo
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserHudMeteo()
+    }
+    function actualiserHudMeteo(): void {
+        const lieu = ville ? [String(ville.lat), String(ville.lon)] : [];
+        hudMeteoProc.lancer(["python3", `${scripts}/meteo.py`, "wttr", francais ? "fr" : "en"].concat(lieu), v => { r.hudMeteo = v; });
+    }
+    onFrancaisChanged: if (veutHudMeteo) actualiserHudMeteo()
+    onVilleChanged: if (veutHudMeteo) actualiserHudMeteo()
 
     // ---------- Agenda ----------
     property var agenda: null

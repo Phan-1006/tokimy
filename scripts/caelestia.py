@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Le HUD de bureau de Caelestia (widgets dans modules/background), s'il est installé.
 
-caelestia.py detecter   -> Caelestia présent, widgets du HUD trouvés, horloge à profondeur, HUD masqué ou non
+caelestia.py detecter   -> Caelestia présent, widgets du HUD trouvés, horloge à profondeur, HUD masqué ou non,
+                           GIF de la météo et sa vitesse
 
 Rien n'est modifié ici. Pour masquer le HUD pendant que Tokimy est ouvert, la commande tokimy
 passe par le mode « économie de ressources » de Caelestia (fichier d'état resource-saving),
@@ -37,10 +38,19 @@ def tourne():
         return False
 
 
+def gif(config):
+    """Le GIF animé que le HUD met à côté de la météo (celui de l'écran de session)."""
+    p = config.get("paths", {}).get("sessionGif") or "root:/assets/kurukuru.gif"
+    p = CAELESTIA / p[6:] if p.startswith("root:/") else Path(os.path.expanduser(p))
+    return str(p) if p.is_file() else ""
+
+
 def detecter():
     if not (CAELESTIA / "shell.qml").exists():
         return {"present": False, "widgets": []}
-    fond = lire_json(CONFIGS / "caelestia" / "shell.json").get("background", {})
+    config = lire_json(CONFIGS / "caelestia" / "shell.json")
+    fond = config.get("background", {})
+    vitesse = config.get("general", {}).get("sessionGifSpeed", 0.7)
     profondeur = fond.get("depthClock", {}).get("enabled") is True
     widgets = [w for w in WIDGETS if (FOND / f"{w}.qml").exists()]
     # Une seule des deux horloges est affichée à la fois
@@ -50,7 +60,8 @@ def detecter():
     except OSError:
         economie = False
     return {"present": True, "tourne": tourne(), "widgets": widgets, "profondeur": profondeur,
-            "economie": economie, "fond": fond.get("enabled", True) is not False}
+            "economie": economie, "fond": fond.get("enabled", True) is not False,
+            "gif": gif(config), "gif_vitesse": vitesse if isinstance(vitesse, (int, float)) else 0.7}
 
 
 def main():
