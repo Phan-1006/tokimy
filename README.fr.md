@@ -90,7 +90,7 @@ Un widget QML est un élément visuel ordinaire qui a sa propre taille. S'il dé
 
 Avec [conky](https://github.com/brndnmtthws/conky) installé, ajoutez le widget **Conky** et choisissez une configuration de `~/.config/conky/`, `~/.conky/` ou `~/.conkyrc`. Conky fournit les informations, Tokimy les dessine : votre conky se déplace, s'agrandit, a une ombre et l'effet de profondeur comme les autres widgets. Votre fichier n'est jamais modifié.
 
-Gérés : textes et variables, couleurs, polices, barres, graphiques, `alignr`, `alignc`, `goto`, `hr`, et l'ancienne syntaxe (avant conky 1.10). Pas encore gérés : dessins Lua/Cairo, `image`, `offset`, `voffset`. Si le même conky est déjà lancé ailleurs, arrêtez-le pour ne pas le voir en double.
+Gérés : textes et variables, couleurs, polices, barres, graphiques, `alignr`, `alignc`, `goto`, `hr`, et l'ancienne syntaxe (avant conky 1.10). Pas encore gérés : dessins Lua/Cairo, `image`, `offset`, `voffset`. Chaque ligne prend une couleur lisible selon ce qu'il y a derrière. Les couleurs écrites dans votre fichier gardent leur teinte et ne sont éclaircies ou foncées que si elles se perdent dans le fond ; choisissez *Blanc*, *Noir* ou une couleur précise pour les garder telles quelles. Si le même conky est déjà lancé ailleurs, arrêtez-le pour ne pas le voir en double.
 
 ### Les widgets que vous avez déjà
 

@@ -9,6 +9,9 @@ Item {
     property real u: 1
     property color teinte: "white"
     property string police: ""
+    property bool ombreLignes: false
+    property var teinteLigne: null // (y, hauteur) -> couleur lisible à cet endroit, donnée par Hote.qml
+    property var ajusterLigne: null // (couleur, y, hauteur) -> même teinte, lisible à cet endroit
     property string contenu: ""
     property var lignes: []
     property real minimum: 0
@@ -115,10 +118,13 @@ Item {
         id: e
         property var d
         property real avance: 0 // ${goto} : vide à gauche pour atteindre la colonne demandée
+        property color teinte: w.teinte // couleur par défaut de la ligne
+        property real ly: 0 // place de la ligne dans le widget
+        property real lh: 0
         property real reste: 0 // largeur disponible pour les barres sans largeur fixée
         readonly property bool mots: d.t === "texte"
         readonly property bool etire: !mots && !d.l
-        readonly property color encre: d.c && Qt.color(d.c).valid !== false ? d.c : w.teinte
+        readonly property color encre: !d.c || Qt.color(d.c).valid === false ? teinte : w.ajusterLigne ? w.ajusterLigne(Qt.color(d.c), ly, lh) : d.c
         implicitWidth: avance + (mots ? texte.implicitWidth : etire ? reste : d.l * w.u)
         implicitHeight: mots ? texte.implicitHeight : d.h * w.u + 6 * w.u
         Txt {
@@ -179,6 +185,13 @@ Item {
                 readonly property real naturel: gauche.fixe + centre.fixe + droite.fixe + (droite.fixe ? 16 * w.u : 0)
                 width: w.largeur
                 height: Math.max(gauche.height, centre.height, droite.height, parts.length ? 0 : (w.lignes[index]?.f.px ?? 13) * 1.2 * w.u)
+                // regarde aussi autour, pour que des lignes voisines ne changent pas de couleur une fois sur deux
+                readonly property real zoneY: Math.max(0, y - 40 * w.u)
+                readonly property real zoneH: Math.min(w.height, y + height + 40 * w.u) - zoneY
+                property color teinte: w.teinteLigne ? w.teinteLigne(zoneY, zoneH) : w.teinte
+                Behavior on teinte { ColorAnimation { duration: 250 } }
+                layer.enabled: w.ombreLignes && parts.length > 0
+                layer.effect: Ombre { teinte: ligne.teinte; clair: 0.8 }
                 onNaturelChanged: Qt.callLater(w.mesurer)
 
                 component Groupe: Row {
@@ -195,6 +208,9 @@ Item {
                             required property int index
                             readonly property var brut: g.parts[index] ?? { t: "texte", v: "", c: "", f: { famille: "", px: 13 }, x: -1, h: 0, l: 0 }
                             d: brut
+                            teinte: ligne.teinte
+                            ly: ligne.zoneY
+                            lh: ligne.zoneH
                             reste: g.part
                             anchors.verticalCenter: parent?.verticalCenter
                             avance: brut.x >= 0 ? Math.max(0, brut.x * w.u - x) : 0
