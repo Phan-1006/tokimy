@@ -54,6 +54,7 @@ ShellRoot {
                 // Raccourcis de fenêtre : ils marchent même quand un champ de texte a le focus
                 Shortcut { sequence: "Escape"; enabled: win.edition; onActivated: { if (Tokimy.question) Tokimy.suite = null; else if (win.apercu) Tokimy.apercu = false; else Tokimy.basculerEdition(); } }
                 Shortcut { sequence: "Ctrl+P"; enabled: win.edition && !Tokimy.question; onActivated: Tokimy.apercu = !Tokimy.apercu }
+                Shortcut { sequence: "Ctrl+S"; enabled: win.reglage && !Tokimy.question; onActivated: Tokimy.garderBrouillon() }
                 Shortcut { sequence: "Ctrl+Q"; enabled: win.edition; onActivated: Tokimy.quitter() }
 
                 // Un champ qui disparaît (onglet, sélection, éditeur fermé) emporte le focus : on le reprend
@@ -184,11 +185,13 @@ ShellRoot {
                             anchors.centerIn: parent
                             spacing: 18
                             Txt { text: Tokimy.tr("Appliquer vos changements au bureau ?", "Apply your changes to the desktop?"); color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 19; weight: Font.DemiBold } }
-                            Txt { width: choix.width; wrapMode: Text.Wrap; text: Tokimy.tr("Sans votre accord, le bureau reste comme avant.", "Without your approval, the desktop stays as it was."); color: "#a9abb5"; font { family: "Rubik"; pixelSize: 14 } }
+                            Txt { width: choix.width; wrapMode: Text.Wrap; text: Tokimy.tr("Sans votre accord, le bureau reste comme avant.", "Without your approval, the desktop stays as it was.")
+                                + (Tokimy.reglagesModifies ? Tokimy.tr(" Un brouillon garde les widgets, pas les changements faits dans Réglages.", " A draft keeps the widgets, not the changes made in Settings.") : ""); color: "#a9abb5"; font { family: "Rubik"; pixelSize: 14 } }
                             Row {
                                 id: choix
                                 spacing: 10
                                 Btn { actif: true; icone: "check"; texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.repondre(true) }
+                                Btn { visible: Tokimy.aGarder; icone: "bookmark"; texte: Tokimy.brouillonOuvert ? Tokimy.tr("Enregistrer le brouillon", "Save draft") : Tokimy.tr("Garder en brouillon", "Keep as draft"); onClic: { Tokimy.garderBrouillon(); Tokimy.repondre(false); } }
                                 Btn { icone: "close"; texte: Tokimy.tr("Ne pas appliquer", "Don't apply"); onClic: Tokimy.repondre(false) }
                                 Btn { icone: "edit"; texte: Tokimy.tr("Continuer l'édition", "Keep editing"); onClic: Tokimy.suite = null }
                             }
@@ -201,7 +204,7 @@ ShellRoot {
                     z: 6
                     active: win.edition
                     visible: !win.apercu
-                    width: 380
+                    width: 420
                     height: parent.height - 48
                     y: 24
                     x: item?.aGauche ? 24 : parent.width - width - 24

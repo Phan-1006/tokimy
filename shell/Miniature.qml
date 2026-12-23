@@ -48,12 +48,14 @@ Rectangle {
             x: dedans(m.width * modelData.x, width, m.width)
             y: dedans(m.height * modelData.y, height, m.height)
             opacity: modelData.opacite
-            source: Tokimy.source(modelData)
+            readonly property bool programme: ["commande", "conky", "perso"].includes(modelData.type)
+            source: programme ? "Vignette.qml" : Tokimy.source(modelData)
             onLoaded: {
                 const lier = (nom, f) => { if (item[nom] !== undefined) item[nom] = Qt.binding(f); };
                 lier("u", () => m.echelle * l.modelData.taille);
                 lier("teinte", () => Tokimy.couleur(l.modelData.couleur, Tokimy.clarte(l.x / m.width, l.y / m.height, l.width / m.width, l.height / m.height, m.ratio)));
                 lier("police", () => l.modelData.police || "Rubik");
+                lier("icone", () => Tokimy.modele(l.modelData.type)?.icone ?? "");
                 lier("contenu", () => l.modelData.contenu);
             }
         }

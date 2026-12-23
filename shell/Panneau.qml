@@ -43,10 +43,10 @@ Rectangle {
     Row {
         id: onglets
         anchors { left: tete.left; top: tete.bottom; topMargin: 14 }
-        spacing: 8
+        spacing: 5
         Repeater {
-            model: [["widgets", "Widgets"], ["existants", Tokimy.tr("Déjà là", "Existing")], ["themes", Tokimy.tr("Thèmes", "Themes")], ["reglages", Tokimy.tr("Réglages", "Settings") + (Installation.disponibles > 0 ? "  •" : "")]]
-            Btn { required property var modelData; texte: modelData[1]; actif: p.onglet === modelData[0]; onClic: p.onglet = modelData[0] }
+            model: [["widgets", "Widgets"], ["brouillons", Tokimy.tr("Brouillons", "Drafts")], ["themes", Tokimy.tr("Thèmes", "Themes")], ["existants", Tokimy.tr("Déjà là", "Existing")], ["reglages", Installation.disponibles > 0 ? "•" : "", "settings"]]
+            Btn { required property var modelData; implicitWidth: contenu + 20; texte: modelData[1]; icone: modelData[2] ?? ""; actif: p.onglet === modelData[0]; onClic: p.onglet = modelData[0] }
         }
     }
 
@@ -324,6 +324,61 @@ Rectangle {
                                     font { family: police.modelData; pixelSize: 15 }
                                 }
                                 MouseArea { id: survol; anchors.fill: parent; hoverEnabled: true; onClicked: p.regler({ police: police.modelData }) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- Brouillons ----------
+            Column {
+                visible: p.onglet === "brouillons"
+                width: parent.width
+                spacing: 14
+
+                Note { text: Tokimy.tr("Préparez autant de bureaux que vous voulez. Le vôtre ne change que si vous en ouvrez un et cliquez sur Appliquer.", "Prepare as many desktops as you like. Yours only changes if you open one and click Apply.") }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    Btn { icone: "bookmark_add"; texte: Tokimy.tr("Garder ce qui est à l'écran", "Keep what's on screen"); onClic: { Tokimy.brouillonId = ""; Tokimy.garderBrouillon(); } }
+                    Btn { icone: "add"; texte: Tokimy.tr("Partir de zéro", "Start empty"); onClic: { Tokimy.nouveauBrouillon(); p.onglet = "widgets"; } }
+                }
+                Note { visible: Tokimy.brouillons.length === 0; text: Tokimy.tr("Aucun brouillon pour l'instant.", "No drafts yet.") }
+                Repeater {
+                    model: p.onglet === "brouillons" ? Tokimy.brouillons : []
+                    Rectangle {
+                        id: br
+                        required property var modelData
+                        readonly property bool ouvert: Tokimy.brouillonId === modelData.id
+                        property bool renomme: false
+                        function valider(): void { renomme = false; Tokimy.renommerBrouillon(modelData.id, nomBr.texte); }
+                        width: vue.width
+                        height: miniBr.height + contenuBr.height + 26
+                        radius: 12
+                        color: "#2c2e35"
+                        border { width: ouvert ? 2 : 0; color: "#f2f2f5" }
+                        Miniature { id: miniBr; x: 2; y: 2; width: parent.width - 4; ratio: p.ratio; widgets: br.modelData.widgets }
+                        Column {
+                            id: contenuBr
+                            anchors { left: parent.left; right: parent.right; top: miniBr.bottom; margins: 12 }
+                            spacing: 10
+                            Column {
+                                visible: !br.renomme
+                                width: parent.width
+                                Txt { width: parent.width; elide: Text.ElideRight; text: br.modelData.nom; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 15; weight: Font.DemiBold } }
+                                Txt {
+                                    text: (br.ouvert ? Tokimy.tr("Ouvert · ", "Open · ") : "") + Tokimy.locale.toString(new Date(br.modelData.date), Tokimy.tr("d MMM 'à' HH:mm", "MMM d, HH:mm")) + ` · ${br.modelData.widgets.length} widget${br.modelData.widgets.length > 1 ? "s" : ""}`
+                                    color: "#a9abb5"
+                                    font { family: "Rubik"; pixelSize: 12 }
+                                }
+                            }
+                            Champ { id: nomBr; visible: br.renomme; width: parent.width; indice: Tokimy.tr("Nom, puis Entrée", "Name, then Enter"); onValide: br.valider() }
+                            Row {
+                                spacing: 6
+                                Btn { actif: true; enabled: !br.ouvert; icone: "edit"; texte: Tokimy.tr("Modifier", "Edit"); onClic: Tokimy.ouvrirBrouillon(br.modelData.id) }
+                                Btn { icone: br.renomme ? "check" : "title"; onClic: { if (br.renomme) br.valider(); else { nomBr.texte = br.modelData.nom; br.renomme = true; nomBr.prendre(); } } }
+                                Btn { icone: "content_copy"; onClic: Tokimy.copierBrouillon(br.modelData.id) }
+                                Btn { confirmer: true; icone: "delete"; texte: Tokimy.tr("Supprimer", "Delete"); onClic: Tokimy.supprimerBrouillon(br.modelData.id) }
                             }
                         }
                     }
@@ -636,12 +691,17 @@ Rectangle {
         id: pied
         anchors { left: tete.left; right: tete.right; bottom: parent.bottom; bottomMargin: 14 }
         height: info.height + 46 + (avis.visible ? avis.height + 10 : 0)
-        Note { id: avis; visible: Tokimy.modifie; color: "#ffd9a0"; text: Tokimy.tr("Brouillon : votre bureau ne change pas tant que vous n'avez pas cliqué sur Appliquer.", "Draft: your desktop stays the same until you click Apply.") }
-        Btn { y: avis.visible ? avis.height + 10 : 0; width: parent.width; icone: "visibility"; texte: Tokimy.tr("Aperçu", "Preview"); onClic: Tokimy.apercu = true }
+        Note { id: avis; visible: Tokimy.modifie || Tokimy.brouillonOuvert !== null; color: "#ffd9a0"; text: Tokimy.brouillonOuvert ? `${Tokimy.brouillonOuvert.nom} : ` + (Tokimy.aGarder ? Tokimy.tr("changements pas encore enregistrés.", "changes not saved yet.") : Tokimy.tr("brouillon enregistré, pas appliqué au bureau.", "draft saved, not applied to the desktop.")) : Tokimy.tr("Pas encore appliqué : votre bureau ne change pas tant que vous n'avez pas cliqué sur Appliquer.", "Not applied yet: your desktop stays the same until you click Apply.") }
+        Row {
+            y: avis.visible ? avis.height + 10 : 0
+            spacing: 8
+            Btn { width: (pied.width - 8) / 2; icone: "visibility"; texte: Tokimy.tr("Aperçu", "Preview"); onClic: Tokimy.apercu = true }
+            Btn { width: (pied.width - 8) / 2; enabled: Tokimy.aGarder; icone: "bookmark"; texte: Tokimy.brouillonOuvert ? Tokimy.tr("Enregistrer", "Save") : Tokimy.tr("Garder en brouillon", "Keep as draft"); onClic: Tokimy.garderBrouillon() }
+        }
         Note {
             id: info
             anchors.bottom: parent.bottom
-            text: Tokimy.message || Tokimy.tr("Échap : fermer    Ctrl+Q : quitter Tokimy\nCtrl+P : aperçu    Ctrl+Z : annuler    Flèches : ajuster", "Esc: close    Ctrl+Q: quit Tokimy\nCtrl+P: preview    Ctrl+Z: undo    Arrows: nudge")
+            text: Tokimy.message || Tokimy.tr("Échap : fermer    Ctrl+Q : quitter Tokimy\nCtrl+P : aperçu    Ctrl+S : brouillon    Ctrl+Z : annuler    Flèches", "Esc: close    Ctrl+Q: quit Tokimy\nCtrl+P: preview    Ctrl+S: draft    Ctrl+Z: undo    Arrows")
         }
     }
 }
