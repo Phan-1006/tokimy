@@ -98,6 +98,15 @@ L'onglet *Déjà là* liste les widgets Quickshell posés sur votre bureau (`~/.
 
 **Le HUD de bureau de Caelestia** (horloge à profondeur, météo, à faire, paroles, lecture en cours, agenda, système, GitHub) est aussi repéré. Dans *Déjà là*, *Masquer pendant Tokimy* le masque par le mode économie de ressources de Caelestia : sa configuration n'est jamais modifiée, son détourage s'arrête aussi (plus de double détourage), et tout revient quand Tokimy se ferme.
 
+**Le refaire dans Tokimy, en un clic.** *Déjà là* → *Reproduire ce bureau dans Tokimy* recrée le HUD avec des widgets Tokimy du même style (section *Style HUD de Caelestia* dans *Widgets*). Tout est identique :
+- les places, au pixel près ;
+- les couleurs et les ombres ;
+- les données : `~/.config/desktop-todo.txt`, `~/.config/desktop-agenda.txt`, wttr.in, votre connexion `gh` pour GitHub, les paroles, les mascottes et le bongocat.
+
+Rien n'est modifié dans Caelestia, et le HUD est masqué pendant ce temps. Le résultat arrive en brouillon : déplacez ce que vous voulez, puis *Appliquer*. La même disposition est dans la galerie sous le nom **Caelestia HUD**.
+
+Un widget peut maintenant être **ancré** par un coin ou un bord plutôt que par son centre : il grandit alors dans l'autre sens, comme dans le HUD. Une liste à faire s'allonge vers le bas, et le lecteur grandit vers le haut quand les paroles apparaissent.
+
 Un autre shell dessine des widgets de bureau ? Laissez Tokimy les masquer pendant qu'il est ouvert, pour ne pas avoir deux couches l'une sur l'autre :
 
 ```sh

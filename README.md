@@ -100,6 +100,10 @@ The *Existing* tab lists the Quickshell widgets already on your desktop (`~/.con
 
 **Caelestia's desktop HUD** (depth clock, weather, to-do, lyrics, now playing, calendar, system, GitHub) is detected too. In *Existing*, *Hide while Tokimy is open* hides it through Caelestia's resource saving mode: its config is never changed, its cutout stops as well (no more two cutouts at once), and everything comes back when Tokimy closes.
 
+**Rebuild it in Tokimy, in one click.** *Existing* → *Rebuild this desktop in Tokimy* recreates the HUD with Tokimy widgets of the same style (section *Caelestia HUD style* in *Widgets*): same spots to the pixel, same colors, same shadows, and the same data: `~/.config/desktop-todo.txt`, `~/.config/desktop-agenda.txt`, wttr.in, your `gh` login for GitHub, the lyrics, the mascots and the bongocat. Nothing in Caelestia is changed and the HUD is hidden meanwhile. It lands as a draft: move anything you like, then *Apply*. The same layout is in the gallery as **Caelestia HUD**.
+
+Widgets can now be **anchored** by a corner or an edge instead of their center, so they grow away from it like the HUD does: a to-do list gets longer downwards, the player grows upwards when lyrics show up.
+
 Using another shell that draws desktop widgets? Let Tokimy hide them while it runs, so you don't get two layers on top of each other:
 
 ```sh

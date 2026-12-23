@@ -1,0 +1,17 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Caelestia HUD",
+  "auteur": "Atheon",
+  "widgets": [
+    {"type": "hud-degrade", "x": 0, "y": 0, "ancre": "haut-gauche", "contenu": "gauche 520 0.5", "profondeur": true, "ombre": false, "couleur": "shell1"},
+    {"type": "hud-degrade", "x": 1, "y": 0, "ancre": "haut-droite", "contenu": "droite 640 0.62", "profondeur": true, "ombre": false, "couleur": "shell1"},
+    {"type": "hud-horloge", "x": 0.5, "y": 0.08, "ancre": "haut", "profondeur": true, "ombre": false, "couleur": "shell1"},
+    {"type": "hud-meteo", "x": 0.057, "y": 0.065, "ancre": "haut-gauche", "couleur": "shell1"},
+    {"type": "hud-taches", "x": 0.057, "y": 0.306, "ancre": "haut-gauche", "couleur": "shell1"},
+    {"type": "hud-musique", "x": 0.057, "y": 0.917, "ancre": "bas-gauche", "couleur": "shell1"},
+    {"type": "hud-agenda", "x": 0.974, "y": 0.065, "ancre": "haut-droite", "couleur": "shell1"},
+    {"type": "hud-systeme", "x": 0.974, "y": 0.306, "ancre": "haut-droite", "couleur": "shell1"},
+    {"type": "hud-github", "x": 0.974, "y": 0.593, "ancre": "haut-droite", "couleur": "shell1"}
+  ]
+}

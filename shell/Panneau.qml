@@ -546,6 +546,17 @@ Rectangle {
                     Note {
                         text: Tokimy.tr("Sur votre bureau : ", "On your desktop: ") + (CaelestiaHud.etat.widgets ?? []).map(w => CaelestiaHud.nom(w)).join(", ") + "."
                     }
+                    Btn {
+                        icone: "content_copy"
+                        texte: Tokimy.tr("Reproduire ce bureau dans Tokimy", "Rebuild this desktop in Tokimy")
+                        actif: true
+                        enabled: (CaelestiaHud.etat.widgets ?? []).length > 0
+                        onClic: { CaelestiaHud.reproduire(); p.onglet = "widgets"; }
+                    }
+                    Note {
+                        text: Tokimy.tr("Mêmes widgets, mêmes places, mêmes couleurs et mêmes fichiers (à faire, agenda), sans toucher à Caelestia. Tout arrive en brouillon : déplacez ce que vous voulez, puis Appliquer.",
+                            "Same widgets, same spots, same colors and same files (to-do, calendar), without touching Caelestia. It all lands as a draft: move anything you like, then Apply.")
+                    }
                     Bascule {
                         width: parent.width
                         nom: Tokimy.tr("Masquer pendant Tokimy", "Hide while Tokimy is open")
