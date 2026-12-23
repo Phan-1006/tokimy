@@ -127,16 +127,16 @@ Rectangle {
                     Champ {
                         id: precis
                         // appliqué seulement avec Entrée : une commande à moitié tapée ne doit jamais partir
-                        readonly property bool utile: p.w?.type === "image" || p.w?.type === "commande"
+                        readonly property bool utile: p.w?.type === "image" || p.w?.type === "commande" || p.w?.type === "conky"
                         readonly property string voulu: utile ? p.w.contenu : ""
                         readonly property string cible: p.w?.id ?? ""
                         visible: utile
                         width: parent.width
-                        indice: p.w?.type === "image" ? "~/Images/photo.png" : "uptime -p"
+                        indice: p.w?.type === "image" ? "~/Images/photo.png" : p.w?.type === "conky" ? "~/.config/conky/conky.conf" : "uptime -p"
                         onVouluChanged: texte = voulu
                         onCibleChanged: texte = voulu
                         Component.onCompleted: texte = voulu
-                        onValide: p.regler({ contenu: p.w.type === "image" ? texte.trim().replace(/^file:\/\//, "") : texte })
+                        onValide: p.regler({ contenu: p.w.type !== "commande" ? texte.trim().replace(/^file:\/\//, "") : texte })
                     }
                     Btn {
                         visible: precis.utile
@@ -144,6 +144,20 @@ Rectangle {
                         icone: "check"
                         texte: Tokimy.tr("Appliquer", "Apply")
                         onClic: precis.valide()
+                    }
+                    Note {
+                        visible: p.w?.type === "conky"
+                        text: !Tokimy.conkys.installe ? Tokimy.tr("conky n'est pas installé sur cet ordinateur.", "conky is not installed on this computer.")
+                            : Tokimy.tr("Choisissez une configuration, ou tapez son chemin au-dessus. Vos conky vont dans ~/.config/conky.", "Pick a configuration, or type its path above. Put yours in ~/.config/conky.")
+                    }
+                    Flow {
+                        visible: p.w?.type === "conky"
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: Tokimy.conkys.fichiers
+                            Btn { required property var modelData; texte: modelData.nom; actif: p.w?.contenu === modelData.fichier; onClic: p.regler({ contenu: modelData.fichier }) }
+                        }
                     }
                     Titre { visible: p.w?.type === "commande"; text: Tokimy.tr("Relancer toutes les", "Run again every") }
                     Flow {

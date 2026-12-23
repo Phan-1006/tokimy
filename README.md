@@ -10,7 +10,7 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 
 - 5 horloges : classique, empilée, aiguilles, anneau, en toutes lettres
 - 3 widgets : météo, système, musique
-- vos propres widgets : texte, image ou GIF, résultat d'une commande, fichier QML
+- vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
 - aperçu du résultat en un clic
 - couleurs tirées du fond d'écran, claires ou foncées selon ce qu'il y a derrière
@@ -40,6 +40,7 @@ Dans l'éditeur, onglet Widgets :
 - **Texte** : ce que vous voulez, sur plusieurs lignes.
 - **Image, GIF** : le chemin d'une image de l'ordinateur (GIF et WebP animés compris).
 - **Commande** : affiche ce qu'écrit une commande, relancée de toutes les secondes à toutes les heures. Exemples : `uptime -p`, `cat ~/notes.txt`, `sensors`. Elle est arrêtée au bout de 30 secondes.
+- **Conky** : vos configurations conky, redessinées par Tokimy (voir plus bas).
 - **Fichier QML** : pour tout le reste. Placez-le dans `~/.config/tokimy/widgets/`, il apparaît dans l'éditeur. Nom sans espace ni accent ; les tirets s'affichent comme des espaces.
 
 ```sh
@@ -49,7 +50,18 @@ cp exemples/Compte-a-rebours.qml ~/.config/tokimy/widgets/
 
 Un widget QML est un élément visuel ordinaire (pas une fenêtre) qui a sa propre taille. S'il déclare `u` (échelle), `teinte` ou `police`, Tokimy les remplit avec les choix de l'éditeur. Avec `property bool interactif: true`, il reçoit les clics. Après une modification du fichier, relancez Tokimy.
 
-Une commande ou un fichier QML agit avec vos droits : n'ajoutez que ce que vous comprenez.
+Une commande, un conky ou un fichier QML agit avec vos droits : n'ajoutez que ce que vous comprenez.
+
+## Conky
+
+Avec [conky](https://github.com/brndnmtthws/conky) installé, ajoutez le widget **Conky** et choisissez une configuration : celles de `~/.config/conky/`, `~/.conky/` et `~/.conkyrc` sont trouvées automatiquement. Un exemple est fourni.
+
+Conky fournit les informations, Tokimy les dessine. Votre conky se déplace et s'agrandit donc comme les autres widgets, avec ombre et effet de profondeur. Votre fichier n'est pas modifié.
+
+- Gérés : textes et variables, couleurs, polices, barres, graphiques, `alignr`, `alignc`, `goto`, `hr`, et l'ancienne syntaxe (avant conky 1.10).
+- Pas gérés : dessins Lua/Cairo (anneaux…), `image`, `offset` et `voffset`.
+
+Si le même conky est déjà lancé ailleurs, arrêtez-le pour ne pas le voir en double.
 
 ## Widgets déjà installés
 
@@ -63,7 +75,7 @@ Les mêmes actions existent en commandes : `tokimy existants`, `modifier`, `reti
 
 Pour modifier un widget, Tokimy ajoute deux lignes marquées « ajouté par Tokimy » à son code et un dossier `tokimy_retouche`. Une copie complète est d'abord gardée dans `~/.local/share/tokimy/sauvegardes/`. Les réglages sont dans `~/.config/tokimy/retouches/`.
 
-Limites : Quickshell seulement (pas conky ni eww), et fenêtres qui couvrent l'écran. Si vous changez beaucoup la structure du widget, ses modifications peuvent s'appliquer au mauvais bloc.
+Limites : Quickshell seulement (conky a son propre widget, eww n'est pas géré), et fenêtres qui couvrent l'écran. Si vous changez beaucoup la structure du widget, ses modifications peuvent s'appliquer au mauvais bloc.
 
 ## Masquer d'autres widgets
 
@@ -98,7 +110,7 @@ Testé seulement avec Caelestia pour l'instant.
 
 `tokimy export mon-theme.tokimy` et `tokimy import mon-theme.tokimy`, ou l'onglet Thèmes.
 
-Un thème ne contient que des réglages, jamais de code : tout champ inconnu est ignoré à l'import. La ville, le fond d'écran, les images, les commandes et les widgets personnels ne sont pas exportés. À l'import, ceux que vous avez déjà sont gardés. Vos textes, eux, font partie du thème.
+Un thème ne contient que des réglages, jamais de code : tout champ inconnu est ignoré à l'import. La ville, le fond d'écran, les images, les commandes, les conky et les widgets personnels ne sont pas exportés. À l'import, ceux que vous avez déjà sont gardés. Vos textes, eux, font partie du thème.
 
 ## Vie privée
 
@@ -113,7 +125,7 @@ La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom che
 
 ## Participer
 
-Première version, essayée sur un seul ordinateur (CachyOS, Hyprland avec Caelestia) : les retours sur d'autres configurations sont bienvenus. Prévu ensuite : conky, puis une galerie de thèmes.
+Première version, essayée sur un seul ordinateur (CachyOS, Hyprland avec Caelestia) : les retours sur d'autres configurations sont bienvenus. Prévu ensuite : une galerie de thèmes.
 
 Travaillez sur une branche et ouvrez une pull request vers `main`.
 

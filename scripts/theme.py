@@ -19,7 +19,7 @@ from pathlib import Path
 
 TYPES = {"verrou", "empilee", "analogique", "mots", "anneau", "meteo", "systeme", "musique", "texte"}
 # Propres à cet ordinateur : jamais exportés, jamais acceptés depuis un thème, gardés à l'import
-LOCAUX = {"image", "commande", "perso"}
+LOCAUX = {"image", "commande", "conky", "perso"}
 COULEUR = re.compile(r"auto|accent|blanc|noir|#[0-9a-fA-F]{6}")
 NOM_QML = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.qml")
 MAX_OCTETS, MAX_WIDGETS = 256 * 1024, 40

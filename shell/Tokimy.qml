@@ -36,6 +36,7 @@ Singleton {
         // « local » : reste sur cet ordinateur, jamais dans un thème partagé
         { type: "image", nom: tr("Image, GIF", "Image, GIF"), fichier: "WidgetImage.qml", icone: "image", horloge: false, local: true },
         { type: "commande", nom: tr("Commande", "Command"), fichier: "WidgetCommande.qml", icone: "terminal", horloge: false, local: true, exemple: "uptime -p" },
+        { type: "conky", nom: "Conky", fichier: "WidgetConky.qml", icone: "monitoring", horloge: false, local: true },
         { type: "perso", nom: tr("Personnel", "Custom"), fichier: "", icone: "extension", horloge: false, local: true }
     ]
     // Widgets de l'utilisateur : des fichiers QML dans ce dossier
@@ -217,6 +218,7 @@ Singleton {
             listerThemes();
             listerPersos();
             listerExistants();
+            listerConkys();
             edition = true;
         }
     }
@@ -227,6 +229,11 @@ Singleton {
     Script { id: existantsProc }
     function listerExistants(): void {
         existantsProc.lancer([commande, "existants"], v => { r.existants = v.widgets ?? []; });
+    }
+    property var conkys: ({ installe: true, fichiers: [] })
+    Script { id: conkyProc }
+    function listerConkys(): void {
+        conkyProc.lancer(["python3", `${scripts}/conky.py`], v => { r.conkys = v; });
     }
     // Lance une action (retirer, remettre, masquer, origine) puis relit la liste
     function agirExistant(action: string, nom: string): void {
