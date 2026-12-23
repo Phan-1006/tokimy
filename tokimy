@@ -101,10 +101,58 @@ Usage : tokimy <commande>
   export <fichier>      enregistrer le thème actuel (.tokimy)
   import <fichier>      appliquer un thème (remplace les widgets actuels)
   setup-depth           installer l'effet de profondeur (environ 171 Mo + dépendances)
+  installer             ajouter Tokimy au menu des applications et la commande tokimy
+  desinstaller          les retirer (vos réglages et thèmes sont gardés)
   status                vérifier l'installation
 A
 }
+applications="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+icones="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+lanceur="$HOME/.local/bin/tokimy"
+
+installer() {
+    mkdir -p "$applications" "$icones" "$(dirname "$lanceur")"
+    cp "$ici/tokimy.svg" "$icones/tokimy.svg"
+    # Chemin entre guillemets : il peut contenir des espaces
+    cat > "$applications/tokimy.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Tokimy
+GenericName=Desktop clocks and widgets
+GenericName[fr]=Horloges et widgets de bureau
+Comment=Clocks and widgets for Hyprland, with a depth effect
+Comment[fr]=Horloges et widgets pour Hyprland, avec effet de profondeur
+Exec="$ici/tokimy" edit
+Icon=tokimy
+Terminal=false
+StartupNotify=false
+Categories=Settings;DesktopSettings;
+Keywords=clock;widget;wallpaper;hyprland;quickshell;horloge;fond d'écran;
+Actions=basculer;
+
+[Desktop Action basculer]
+Name=Show or hide the widgets
+Name[fr]=Afficher ou masquer les widgets
+Exec="$ici/tokimy" basculer
+DESKTOP
+    # La commande « tokimy » partout, sauf si une autre existe déjà à cet endroit
+    if [[ ! -e $lanceur || -L $lanceur ]]; then ln -sfn "$ici/tokimy" "$lanceur"; fi
+    command -v update-desktop-database >/dev/null && update-desktop-database -q "$applications" || true
+    command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "${icones%/scalable/apps}" 2>/dev/null || true
+    echo "Tokimy est dans le menu des applications."
+    [[ :$PATH: == *":$(dirname "$lanceur"):"* ]] || echo "Ajoutez ~/.local/bin au PATH pour taper simplement « tokimy »."
+}
+
+desinstaller() {
+    rm -f "$applications/tokimy.desktop" "$icones/tokimy.svg"
+    if [[ -L $lanceur && "$(readlink -f "$lanceur")" == "$ici/tokimy" ]]; then rm -f "$lanceur"; fi
+    command -v update-desktop-database >/dev/null && update-desktop-database -q "$applications" || true
+    echo "Tokimy est retiré du menu. Réglages et thèmes gardés dans $(dirname "$config") et $donnees."
+}
+
 case "${1:-aide}" in
+    installer) installer ;;
+    desinstaller) desinstaller ;;
     start) demarrer ;;
     basculer) if tourne; then exec "$ici/tokimy" stop; else demarrer; fi ;;
     stop)

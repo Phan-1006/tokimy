@@ -25,10 +25,12 @@ Il faut Hyprland, [Quickshell](https://quickshell.org) 0.3 ou plus, Python 3 ave
 git clone https://github.com/elvisali029-boop/tokimy.git
 cd tokimy
 ./tokimy status        # vérifie ce qui manque
+./tokimy installer     # Tokimy dans le menu des applications, et la commande tokimy
 ./tokimy setup-depth   # facultatif : effet de profondeur (171 Mo + dépendances Python)
-./tokimy start
 ./tokimy edit
 ```
+
+Ensuite, Tokimy s'ouvre depuis le menu des applications (clic droit : afficher ou masquer les widgets). `./tokimy desinstaller` le retire du menu en gardant vos réglages.
 
 Pour le lancer avec la session, ajoutez `tokimy start` (chemin complet) au démarrage de Hyprland. `tokimy basculer` ouvre ou ferme Tokimy : associez-le à un raccourci clavier.
 
