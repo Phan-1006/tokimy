@@ -45,7 +45,7 @@ Rectangle {
         anchors { left: tete.left; top: tete.bottom; topMargin: 14 }
         spacing: 8
         Repeater {
-            model: [["widgets", "Widgets"], ["existants", Tokimy.tr("Déjà là", "Existing")], ["themes", Tokimy.tr("Thèmes", "Themes")], ["reglages", Tokimy.tr("Réglages", "Settings")]]
+            model: [["widgets", "Widgets"], ["existants", Tokimy.tr("Déjà là", "Existing")], ["themes", Tokimy.tr("Thèmes", "Themes")], ["reglages", Tokimy.tr("Réglages", "Settings") + (Installation.disponibles > 0 ? "  •" : "")]]
             Btn { required property var modelData; texte: modelData[1]; actif: p.onglet === modelData[0]; onClic: p.onglet = modelData[0] }
         }
     }
@@ -468,6 +468,85 @@ Rectangle {
                 spacing: 14
 
                 Bascule { width: parent.width; nom: Tokimy.tr("Heure sur 24 h", "24-hour clock"); valeur: Tokimy.heure24; onChange: v => { Tokimy.heure24 = v; Tokimy.sauver(); } }
+
+                // ---------- Mises à jour et modèle de profondeur ----------
+                Titre { text: "Tokimy" }
+                Note {
+                    text: Installation.maj?.git === false ? Tokimy.tr("Installé sans git : mettez-le à jour à la main.", "Installed without git: update it by hand.")
+                        : Installation.maj?.version ? Tokimy.tr(`Version ${Installation.maj.version} du ${Installation.maj.date}`, `Version ${Installation.maj.version} from ${Installation.maj.date}`)
+                        : Tokimy.tr("Vérification…", "Checking…")
+                }
+                Column {
+                    visible: Installation.disponibles > 0
+                    width: parent.width
+                    spacing: 4
+                    Titre { text: Tokimy.tr("Mise à jour disponible", "Update available"); font.pixelSize: 14 }
+                    Repeater {
+                        model: Installation.maj?.nouveautes ?? []
+                        Note { required property string modelData; text: "• " + modelData }
+                    }
+                }
+                Row {
+                    spacing: 8
+                    visible: Installation.maj?.git !== false
+                    Btn {
+                        visible: Installation.disponibles > 0
+                        actif: true
+                        icone: "system_update"
+                        texte: Installation.enCours ? Tokimy.tr("Mise à jour…", "Updating…") : Tokimy.tr("Mettre à jour", "Update")
+                        enabled: !Installation.enCours
+                        onClic: Installation.mettreAJour()
+                    }
+                    Btn {
+                        icone: "refresh"
+                        texte: Tokimy.tr("Vérifier", "Check")
+                        enabled: !Installation.enCours
+                        onClic: Installation.verifier()
+                    }
+                    Btn {
+                        visible: Installation.resultat === "ok"
+                        icone: "restart_alt"
+                        texte: Tokimy.tr("Relancer", "Restart")
+                        onClic: Installation.relancer()
+                    }
+                }
+                Note {
+                    readonly property var raisons: ({
+                        ok: Tokimy.tr("Mis à jour. Relancez Tokimy pour voir les nouveautés.", "Updated. Restart Tokimy to see what's new."),
+                        local: Tokimy.tr("Des fichiers de Tokimy ont été modifiés à la main : rien n'est écrasé.", "Tokimy's files were edited by hand: nothing is overwritten."),
+                        diverge: Tokimy.tr("Votre copie a ses propres commits : mettez-la à jour avec git.", "Your copy has its own commits: update it with git."),
+                        reseau: Tokimy.tr("Pas de réponse de GitHub. Vérifiez la connexion.", "No answer from GitHub. Check your connection."),
+                        pull: Tokimy.tr("La mise à jour a échoué.", "The update failed.")
+                    })
+                    readonly property string raison: Installation.resultat || (Installation.maj?.erreur === "reseau" ? "reseau" : "")
+                    visible: raison !== ""
+                    text: raisons[raison] ?? Tokimy.tr("La mise à jour a échoué.", "The update failed.")
+                }
+                Bascule {
+                    width: parent.width
+                    nom: Tokimy.tr("Chercher les mises à jour", "Look for updates")
+                    aide: Tokimy.tr("Toutes les 6 h, auprès de GitHub. Une notification prévient quand il y en a.", "Every 6 h, from GitHub. A notification tells you when there are some.")
+                    valeur: Installation.automatique
+                    onChange: v => Installation.regler(v)
+                }
+
+                Titre { text: Tokimy.tr("Effet de profondeur", "Depth effect") }
+                Note {
+                    Component.onCompleted: Installation.verifierModele()
+                    text: Installation.modele?.pret ? Tokimy.tr("Modèle de détourage installé : le sujet du fond d'écran peut passer devant les widgets.", "Cutout model installed: the wallpaper's subject can pass in front of widgets.")
+                        : Tokimy.tr("Pour que le sujet du fond d'écran passe devant les widgets, téléchargez le modèle de détourage (171 Mo, plus quelques dépendances Python). Tout reste sur l'ordinateur.", "To let the wallpaper's subject pass in front of widgets, download the cutout model (171 MB, plus a few Python packages). Everything stays on your computer.")
+                }
+                Btn {
+                    visible: Installation.modele !== null && !Installation.modele.pret
+                    icone: "download"
+                    texte: Installation.telechargement ? Tokimy.tr("Téléchargement… (quelques minutes)", "Downloading… (a few minutes)") : Tokimy.tr("Télécharger le modèle", "Download the model")
+                    enabled: !Installation.telechargement
+                    onClic: Installation.telechargerModele()
+                }
+                Note {
+                    visible: Installation.echecModele
+                    text: Tokimy.tr("Le téléchargement a échoué. Vérifiez la connexion, puis réessayez.", "The download failed. Check your connection, then try again.")
+                }
 
                 Titre { text: Tokimy.tr("Ville de la météo", "Weather city") }
                 Note { visible: Tokimy.ville !== null; text: Tokimy.tr("Actuelle : ", "Current: ") + (Tokimy.ville?.nom ?? "") }

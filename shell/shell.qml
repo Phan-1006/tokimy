@@ -7,6 +7,9 @@ import Quickshell
 import Quickshell.Wayland
 
 ShellRoot {
+    // Démarre la vérification des mises à jour (voir Installation.qml)
+    readonly property bool majAuto: Installation.automatique
+
     Variants {
         model: Quickshell.screens
 

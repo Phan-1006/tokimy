@@ -32,6 +32,8 @@ cd tokimy
 
 Ensuite, Tokimy s'ouvre depuis le menu des applications (clic droit : afficher ou masquer les widgets). `./tokimy desinstaller` le retire du menu en gardant vos réglages.
 
+Les **mises à jour** se font depuis l'éditeur : Tokimy les cherche toutes les 6 h, prévient par une notification, et Réglages › Tokimy les installe en un clic (jamais par-dessus des fichiers modifiés à la main). Le **modèle de l'effet de profondeur** se télécharge aussi depuis Réglages, sans terminal.
+
 Pour le lancer avec la session, ajoutez `tokimy start` (chemin complet) au démarrage de Hyprland. `tokimy basculer` ouvre ou ferme Tokimy : associez-le à un raccourci clavier.
 
 ## Ajouter ses propres widgets
