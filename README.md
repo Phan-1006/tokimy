@@ -13,7 +13,8 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
 - aperçu du résultat en un clic
-- couleurs tirées du fond d'écran, claires ou foncées selon ce qu'il y a derrière
+- couleurs tirées du fond d'écran, qui changent avec lui et restent lisibles selon ce qu'il y a derrière
+- galerie de thèmes en ligne, montrés sur votre propre fond d'écran
 - thèmes en un seul fichier `.tokimy`
 
 ## Installer
@@ -101,6 +102,12 @@ Si vous avez déjà des widgets Quickshell, Tokimy peut les fermer pendant qu'il
 | Échap | terminer (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
 | Ctrl + Q | fermer Tokimy |
 
+## Couleurs
+
+Tokimy tire jusqu'à cinq teintes du fond d'écran. Sans widget sélectionné, **Accorder au fond d'écran** les applique à tout le bureau : *Discret* (presque blanc ou noir), *Une couleur* ou *Multicolore*. Pour un seul widget, choisissez une pastille « Du fond ».
+
+Quand le fond change, les couleurs suivent. Chaque teinte est éclaircie ou assombrie selon ce qu'il y a derrière le widget. *Blanc*, *Noir* et les couleurs tapées à la main ne bougent pas, ni les couleurs écrites dans une configuration conky.
+
 ## Fond d'écran
 
 Détecté avec Caelestia, awww/swww et hyprpaper. Sinon, indiquez l'image dans Réglages.
@@ -108,24 +115,31 @@ Testé seulement avec Caelestia pour l'instant.
 
 ## Thèmes
 
-`tokimy export mon-theme.tokimy` et `tokimy import mon-theme.tokimy`, ou l'onglet Thèmes.
+![La galerie de thèmes](captures/galerie.jpg)
+
+L'onglet Thèmes ouvre la **galerie** : chaque thème y est montré sur votre fond d'écran. Appliquez, et Ctrl + Z si vous changez d'avis. Si le sujet de votre photo cachait un widget, l'effet de profondeur est retiré pour lui.
+
+Pour partager le vôtre : *Mes thèmes*, enregistrez, puis **Partager**. GitHub s'ouvre avec le thème déjà rempli. Voir [galerie/](galerie/README.md).
+
+`tokimy export mon-theme.tokimy` et `tokimy import mon-theme.tokimy` pour échanger des fichiers sans passer par la galerie.
 
 Un thème ne contient que des réglages, jamais de code : tout champ inconnu est ignoré à l'import. La ville, le fond d'écran, les images, les commandes, les conky et les widgets personnels ne sont pas exportés. À l'import, ceux que vous avez déjà sont gardés. Vos textes, eux, font partie du thème.
 
 ## Vie privée
 
-La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom cherché et les coordonnées partent chez Open-Meteo (ou MET Norway en secours). Le détourage se fait sur votre ordinateur.
+La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom cherché et les coordonnées partent chez Open-Meteo (ou MET Norway en secours). La galerie est téléchargée depuis GitHub à l'ouverture de l'éditeur. Partager un thème envoie à GitHub son contenu, textes compris. Le détourage et le choix des couleurs se font sur votre ordinateur.
 
 ## Organisation
 
 - `shell/` : interface Quickshell. `Tokimy.qml` contient l'état, `Hote.qml` place un widget, un fichier par horloge ou widget.
 - `retouche/` : module ajouté aux widgets existants pour les modifier.
-- `scripts/` : fond d'écran, détourage, météo, système, thèmes.
+- `scripts/` : fond d'écran, détourage, météo, système, thèmes, galerie.
+- `galerie/` : les thèmes en ligne. `index.json` est refait par GitHub à chaque ajout.
 - Nouveau widget intégré : un fichier QML avec `u` (échelle), `teinte` et `police`, une ligne dans `catalogue` (`Tokimy.qml`) et son type dans `TYPES` (`scripts/theme.py`).
 
 ## Participer
 
-Première version, essayée sur un seul ordinateur (CachyOS, Hyprland avec Caelestia) : les retours sur d'autres configurations sont bienvenus. Prévu ensuite : une galerie de thèmes.
+Première version, essayée sur un seul ordinateur (CachyOS, Hyprland avec Caelestia) : les retours sur d'autres configurations sont bienvenus.
 
 Travaillez sur une branche et ouvrez une pull request vers `main`.
 

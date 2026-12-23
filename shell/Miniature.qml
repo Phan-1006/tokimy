@@ -1,0 +1,63 @@
+import QtQuick
+import Quickshell
+
+// Aperçu d'un thème, en petit, sur le fond d'écran de l'utilisateur
+Rectangle {
+    id: m
+    property var widgets: []
+    property real ratio: 16 / 9
+    readonly property real echelle: height / 1080
+
+    // Le thème tel qu'il est montré : sans profondeur là où le sujet de ce fond cacherait le widget
+    function adaptes(): var {
+        return widgets.map((w, i) => Object.assign({}, w, { profondeur: w.profondeur && !repetiteur.itemAt(i)?.cache }));
+    }
+
+    height: width / ratio
+    color: "#17181c"
+    clip: true
+
+    component Fond: Image {
+        anchors.fill: parent
+        fillMode: Image.PreserveAspectCrop
+        sourceSize.width: 960
+        asynchronous: true
+    }
+    Fond { source: Tokimy.fond ? `file://${Tokimy.fond.split("/").map(encodeURIComponent).join("/")}` : "" }
+    Fond { z: 2; source: Tokimy.decoupe ? `file://${Tokimy.decoupe}` : "" }
+    Repeater {
+        id: repetiteur
+        model: m.widgets
+        Loader {
+            id: l
+            required property var modelData
+            readonly property bool cache: {
+                const f = (x, w) => Tokimy.moyenne(Tokimy.masque, x / m.width, y / m.height, w / m.width, height / m.height, m.ratio);
+                // un chiffre entièrement caché gêne autant qu'un widget caché à moitié
+                let pire = 0;
+                for (let k = 0; k < 4; k++)
+                    pire = Math.max(pire, f(x + k * width / 4, width / 4));
+                return f(x, width) > 0.35 || pire > 0.75;
+            }
+            z: modelData.profondeur && !cache ? 1 : 3
+            // même placement que Hote.qml : le widget reste entier à l'écran
+            function dedans(centre: real, taille: real, place: real): real {
+                const v = centre - taille / 2;
+                return taille < place ? Math.min(place - taille, Math.max(0, v)) : v;
+            }
+            x: dedans(m.width * modelData.x, width, m.width)
+            y: dedans(m.height * modelData.y, height, m.height)
+            opacity: modelData.opacite
+            source: Tokimy.source(modelData)
+            onLoaded: {
+                const lier = (nom, f) => { if (item[nom] !== undefined) item[nom] = Qt.binding(f); };
+                lier("u", () => m.echelle * l.modelData.taille);
+                lier("teinte", () => Tokimy.couleur(l.modelData.couleur, Tokimy.clarte(l.x / m.width, l.y / m.height, l.width / m.width, l.height / m.height, m.ratio)));
+                lier("police", () => l.modelData.police || "Rubik");
+                lier("contenu", () => l.modelData.contenu);
+            }
+        }
+    }
+    // les boutons des widgets ne doivent pas réagir ici
+    MouseArea { z: 5; anchors.fill: parent }
+}

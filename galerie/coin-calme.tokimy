@@ -1,0 +1,10 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Coin calme",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "verrou", "x": 0.15, "y": 0.88, "taille": 0.45},
+    {"type": "musique", "x": 0.86, "y": 0.9, "taille": 0.85, "couleur": "fond1", "opacite": 0.9}
+  ]
+}

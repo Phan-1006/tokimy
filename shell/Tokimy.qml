@@ -87,7 +87,7 @@ Singleton {
                 x: borne(w.x, 0, 1, 0.5), y: borne(w.y, 0, 1, 0.5),
                 taille: borne(w.taille, 0.3, 4, 1), opacite: borne(w.opacite, 0.1, 1, 1),
                 police: typeof w.police === "string" ? w.police : "",
-                couleur: /^(auto|accent|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
+                couleur: /^(auto|accent|fond[1-5]|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
                 ombre: w.ombre !== false, profondeur: w.profondeur === true,
                 contenu: contenuValide(w), intervalle: Math.round(borne(w.intervalle, 1, 86400, 30))
             };
@@ -216,6 +216,7 @@ Singleton {
             if (!Quickshell.screens.some(s => s.name === ecranEdition))
                 ecranEdition = Quickshell.screens[0]?.name ?? "";
             listerThemes();
+            listerGalerie();
             listerPersos();
             listerExistants();
             listerConkys();
@@ -318,10 +319,38 @@ Singleton {
                 r.message = tr("Thème refusé : ", "Theme rejected: ") + v.erreur;
                 return;
             }
-            r.selection = "";
-            // un thème ne remplace pas les images, commandes et widgets personnels
-            r.appliquer(r.normaliser(v.widgets.concat(r.widgets.filter(w => r.modele(w.type).local))), "");
-            r.message = tr("Thème appliqué : ", "Theme applied: ") + v.nom;
+            r.poser(v.nom, v.widgets);
+        });
+    }
+    function poser(nom: string, liste: var): void {
+        selection = "";
+        // un thème ne remplace pas les images, commandes, conky et widgets personnels
+        appliquer(normaliser(liste.concat(widgets.filter(w => modele(w.type).local))), "");
+        message = tr("Thème appliqué : ", "Theme applied: ") + nom + tr("\nCtrl+Z pour revenir en arrière", "\nCtrl+Z to go back");
+    }
+
+    // ---------- Galerie en ligne ----------
+    property var galerie: []
+    property string etatGalerie: "" // "", "cours", "copie"
+    Script { id: galerieProc }
+    Script { id: partageProc }
+    function listerGalerie(): void {
+        etatGalerie = "cours";
+        galerieProc.lancer(["python3", `${scripts}/galerie.py`, "lire"], v => {
+            r.galerie = v.themes.map(t => ({ nom: t.nom, auteur: t.auteur, widgets: r.normaliser(t.widgets) }));
+            r.etatGalerie = v.source === "ligne" ? "" : "copie";
+        });
+    }
+    // Ouvre GitHub avec le thème déjà rempli ; l'éditeur se ferme pour laisser voir le navigateur
+    function partager(chemin: string): void {
+        partageProc.lancer(["python3", `${scripts}/theme.py`, "partager", chemin], v => {
+            if (!v.ok) {
+                r.message = v.erreur;
+                return;
+            }
+            Quickshell.execDetached(["xdg-open", v.url]);
+            if (r.edition)
+                r.basculerEdition();
         });
     }
 
@@ -334,7 +363,8 @@ Singleton {
     property var masque: [] // part du sujet dans chaque case, même grille que luma
     property int gl: 1
     property int gh: 1
-    property color accentFond: "#b8c4d0"
+    property var palette: ["#b8c4d0"] // teintes du fond, la plus présente d'abord
+    readonly property color accentFond: palette[0]
     property bool profondeurInstallee: false
     property bool analyseEnCours: analyseProc.running
 
@@ -373,7 +403,7 @@ Singleton {
                     r.gl = v.gl;
                     r.gh = v.gh;
                     r.fondRatio = v.ratio;
-                    r.accentFond = v.accent;
+                    r.palette = v.palette;
                     r.luma = v.luma;
                 }
                 if (v.decoupe !== undefined) {
@@ -442,16 +472,44 @@ Singleton {
         }
     }
 
-    function nuance(satMax: real, l: real): color {
-        const s = accent.hslSaturation;
-        return Qt.hsla(Math.max(0, accent.hslHue), accent.hslHue < 0 ? 0 : Math.min(s, satMax), l, 1);
+    function nuance(base: color, satMax: real, l: real): color {
+        return Qt.hsla(Math.max(0, base.hslHue), base.hslHue < 0 ? 0 : Math.min(base.hslSaturation, satMax), l, 1);
     }
-    function couleur(choix: string, fondClair: bool): color {
+    function luminance(c: color): real {
+        const f = v => v <= 0.04 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+    }
+    // Garde la teinte, et l'éclaircit ou l'assombrit jusqu'à ce qu'elle se lise sur ce qu'il y a derrière
+    function lisible(base: color, clarteFond: real): color {
+        const clair = clarteFond <= 0.55, f = Math.pow(clarteFond, 2.2) + 0.05;
+        let c = base;
+        for (let l = clair ? 0.7 : 0.36; clair ? l <= 0.93 : l >= 0.12; l += clair ? 0.02 : -0.02) {
+            c = nuance(base, 0.9, l);
+            const v = luminance(c) + 0.05;
+            if (Math.max(v, f) / Math.min(v, f) >= 4)
+                break;
+        }
+        return c;
+    }
+    // clarteFond : luminosité (0 à 1) du fond d'écran derrière le widget
+    function couleur(choix: string, clarteFond: real): color {
         if (choix === "blanc") return "#ffffff";
         if (choix === "noir") return "#101014";
-        if (choix === "accent") return nuance(0.9, fondClair ? 0.3 : 0.75);
+        if (choix === "accent") return lisible(accent, clarteFond);
+        if (choix.startsWith("fond")) return lisible(palette[(Number(choix[4]) - 1) % palette.length], clarteFond);
         if (choix.startsWith("#")) return choix;
-        return nuance(0.55, fondClair ? 0.14 : 0.92);
+        return nuance(accent, 0.55, clarteFond > 0.55 ? 0.14 : 0.92);
+    }
+
+    // Accorde tous les widgets au fond d'écran en une fois
+    function couleurStyle(style: string, w: var, i: int): string {
+        return style === "multi" ? `fond${i % 5 + 1}` : style === "vif" ? "fond1" : "auto";
+    }
+    function accorder(style: string): void {
+        appliquer(widgets.map((w, i) => Object.assign({}, w, { couleur: couleurStyle(style, w, i) })), "");
+    }
+    function accorde(style: string): bool {
+        return widgets.length > 0 && widgets.every((w, i) => w.couleur === couleurStyle(style, w, i));
     }
 
     // ---------- Heure ----------

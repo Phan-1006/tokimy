@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Analyse un fond d'écran. Écrit une ou deux lignes JSON :
-1. tout de suite : {"ratio", "gl", "gh", "luma": [...], "accent": "#rrggbb"}
+1. tout de suite : {"ratio", "gl", "gh", "luma": [...], "palette": ["#rrggbb", ...]}
 2. si la profondeur est installée : {"decoupe": "<png du sujet, ou vide>", "masque": [...]}
 Le résultat ne dépend pas de l'écran : le cadrage est fait à l'affichage.
 """
@@ -19,8 +19,8 @@ MODELE = DONNEES / "isnet-general-use.onnx"
 GL, GH = 64, 36
 
 
-def accent(img):
-    """Teinte la plus présente, pondérée par la saturation."""
+def palette(img):
+    """Jusqu'à 5 teintes bien distinctes, la plus présente d'abord (pondérées par la saturation)."""
     poids = [0.0] * 24
     somme = [[0.0, 0.0, 0.0] for _ in range(24)]
     octets = img.resize((64, 64)).convert("RGB").tobytes()
@@ -31,10 +31,14 @@ def accent(img):
         poids[i] += p
         for k, v in enumerate((r, g, b)):
             somme[i][k] += v * p
-    i = max(range(24), key=poids.__getitem__)
-    if poids[i] < 20:
-        return "#b8c4d0"
-    return "#%02x%02x%02x" % tuple(round(v / poids[i]) for v in somme[i])
+    choix = []
+    for i in sorted(range(24), key=poids.__getitem__, reverse=True):
+        if poids[i] < max(20 if not choix else 6, 0.02 * sum(poids)) or len(choix) == 5:
+            break
+        # au moins 30 degrés d'écart sur la roue des teintes
+        if all(min((i - j) % 24, (j - i) % 24) >= 2 for j in choix):
+            choix.append(i)
+    return ["#%02x%02x%02x" % tuple(round(v / poids[i]) for v in somme[i]) for i in choix] or ["#b8c4d0"]
 
 
 def detourer(img):
@@ -73,7 +77,7 @@ def main():
     ratio = img.width / img.height
     if max(img.size) > 2560:
         img.thumbnail((2560, 2560), Image.LANCZOS)
-    print(json.dumps({"ratio": ratio, "gl": GL, "gh": GH, "accent": accent(img),
+    print(json.dumps({"ratio": ratio, "gl": GL, "gh": GH, "palette": palette(img),
                       "luma": [round(v / 255, 2) for v in img.convert("L").resize((GL, GH), Image.BOX).tobytes()]}), flush=True)
 
     if not MODELE.exists():

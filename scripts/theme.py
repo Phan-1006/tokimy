@@ -9,19 +9,23 @@ theme.py importer <config> <fichier.tokimy>
 theme.py lire <fichier.tokimy>
 theme.py lister <dossier>...
 theme.py widgets <dossier>
+theme.py partager <fichier.tokimy>   -> adresse GitHub pour proposer le thème à la galerie
 """
 import json
 import math
 import os
 import re
 import sys
+import unicodedata
+import urllib.parse
 from pathlib import Path
 
 TYPES = {"verrou", "empilee", "analogique", "mots", "anneau", "meteo", "systeme", "musique", "texte"}
 # Propres à cet ordinateur : jamais exportés, jamais acceptés depuis un thème, gardés à l'import
 LOCAUX = {"image", "commande", "conky", "perso"}
-COULEUR = re.compile(r"auto|accent|blanc|noir|#[0-9a-fA-F]{6}")
+COULEUR = re.compile(r"auto|accent|fond[1-5]|blanc|noir|#[0-9a-fA-F]{6}")
 NOM_QML = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.qml")
+DEPOT = "https://github.com/elvisali029-boop/tokimy"
 MAX_OCTETS, MAX_WIDGETS = 256 * 1024, 40
 
 
@@ -92,6 +96,22 @@ def lire_theme(chemin):
     return texte(d.get("nom"), 60, "") or Path(chemin).stem, w
 
 
+def adresse_partage(chemin):
+    """Page GitHub « nouveau fichier » déjà remplie. Rien n'est publié avant la validation sur le site."""
+    nom, widgets = lire_theme(chemin)
+    defauts = {"taille": 1, "opacite": 1, "police": "", "couleur": "auto", "ombre": True, "profondeur": False}
+    courts = [{k: round(v, 3) if isinstance(v, float) else v for k, v in w.items() if k != "id" and defauts.get(k) != v} for w in widgets]
+    lignes = ",\n".join("    " + json.dumps(w, ensure_ascii=False) for w in courts)
+    contenu = ('{\n  "format": "tokimy-theme",\n  "version": 1,\n  "nom": %s,\n  "auteur": "",\n  "widgets": [\n%s\n  ]\n}\n'
+               % (json.dumps(nom, ensure_ascii=False), lignes))
+    ascii_ = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+    fichier = re.sub(r"[^a-z0-9]+", "-", ascii_).strip("-")[:40] or "theme"
+    url = f"{DEPOT}/new/main/galerie?" + urllib.parse.urlencode({"filename": f"{fichier}.tokimy", "value": contenu}, quote_via=urllib.parse.quote)
+    if len(url) > 7500:
+        raise Invalide("thème trop long pour être partagé d'un clic : ajoutez le fichier vous-même sur GitHub")
+    return url
+
+
 def ecrire(chemin, d):
     p = Path(chemin)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +139,8 @@ def main():
     if action == "lire":
         nom, widgets = lire_theme(sys.argv[2])
         return {"ok": True, "nom": nom, "widgets": widgets}
+    if action == "partager":
+        return {"ok": True, "url": adresse_partage(sys.argv[2])}
     if action == "lister":
         themes = []
         for dossier in sys.argv[2:]:

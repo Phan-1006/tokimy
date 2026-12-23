@@ -171,6 +171,8 @@ ShellRoot {
                     y: 24
                     x: item?.aGauche ? 24 : parent.width - width - 24
                     source: "Panneau.qml"
+                    Binding { target: panneau.item; property: "clarteFond"; value: win.choisi?.clarteFond ?? 0; when: panneau.status === Loader.Ready }
+                    Binding { target: panneau.item; property: "ratio"; value: win.width / win.height; when: panneau.status === Loader.Ready }
                     Connections {
                         target: win.edition ? panneau.item : null
                         function onPlacer(): void { win.choisi?.placer(); }

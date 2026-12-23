@@ -1,0 +1,12 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Arc-en-ciel",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "empilee", "x": 0.14, "y": 0.3, "couleur": "fond1", "profondeur": true},
+    {"type": "meteo", "x": 0.85, "y": 0.13, "couleur": "fond2"},
+    {"type": "systeme", "x": 0.85, "y": 0.87, "couleur": "fond3"},
+    {"type": "musique", "x": 0.16, "y": 0.87, "couleur": "fond4"}
+  ]
+}

@@ -6,7 +6,10 @@ Rectangle {
 
     property bool aGauche: false
     signal placer
+    property real clarteFond: 0 // derrière le widget choisi
+    property real ratio: 16 / 9
     property string onglet: "widgets"
+    property bool dansGalerie: true
     readonly property var w: Tokimy.widget(Tokimy.selection)
     function regler(v: var): void { if (w) Tokimy.regler(w.id, v); }
 
@@ -93,6 +96,29 @@ Rectangle {
                     text: Tokimy.tr("Cliquez sur un widget de l'écran pour le régler. Glissez-le pour le déplacer, utilisez la molette pour changer sa taille.",
                         "Click a widget on the screen to adjust it. Drag to move it, scroll to resize it.")
                 }
+                Titre { visible: p.w === null && Tokimy.widgets.length > 0; text: Tokimy.tr("Accorder au fond d'écran", "Match the wallpaper") }
+                Row {
+                    visible: p.w === null && Tokimy.widgets.length > 0
+                    spacing: 8
+                    Repeater {
+                        model: Tokimy.palette
+                        Rectangle { required property var modelData; width: 26; height: 26; radius: 13; color: modelData; border { width: 1; color: "#3d3f47" } }
+                    }
+                }
+                Flow {
+                    visible: p.w === null && Tokimy.widgets.length > 0
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: [["discret", Tokimy.tr("Discret", "Subtle")], ["vif", Tokimy.tr("Une couleur", "One color")], ["multi", Tokimy.tr("Multicolore", "Multicolor")]]
+                        Btn { required property var modelData; texte: modelData[1]; actif: Tokimy.accorde(modelData[0]); onClic: Tokimy.accorder(modelData[0]) }
+                    }
+                }
+                Note {
+                    visible: p.w === null && Tokimy.widgets.length > 0
+                    text: Tokimy.tr("Change la couleur de tous les widgets. Elles suivront quand vous changerez de fond.", "Changes the color of every widget. They will follow when you change wallpaper.")
+                }
+
                 Note {
                     visible: p.w === null
                     text: Tokimy.tr("Pour ajouter vos propres widgets, mettez des fichiers .qml dans ", "To add your own widgets, put .qml files in ") + Tokimy.dossierPerso.replace(Tokimy.home, "~")
@@ -198,6 +224,25 @@ Rectangle {
                             Btn { required property var modelData; texte: modelData[1]; actif: p.w?.couleur === modelData[0]; onClic: p.regler({ couleur: modelData[0] }) }
                         }
                     }
+                    Row {
+                        spacing: 10
+                        Txt { anchors.verticalCenter: parent.verticalCenter; text: Tokimy.tr("Du fond", "Wallpaper"); color: "#a9abb5"; font { family: "Rubik"; pixelSize: 13 } }
+                        Repeater {
+                            model: Tokimy.palette.length
+                            Rectangle {
+                                id: pastille
+                                required property int index
+                                readonly property string choix: `fond${index + 1}`
+                                width: 32
+                                height: 32
+                                radius: 16
+                                // la vraie couleur du widget, déjà adaptée à sa place
+                                color: Tokimy.couleur(choix, p.clarteFond)
+                                border { width: p.w?.couleur === choix ? 3 : 1; color: p.w?.couleur === choix ? "#f2f2f5" : "#3d3f47" }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.regler({ couleur: pastille.choix }) }
+                            }
+                        }
+                    }
                     Champ {
                         id: hexa
                         readonly property string voulu: p.w?.couleur.startsWith("#") ? p.w.couleur : ""
@@ -295,6 +340,48 @@ Rectangle {
                 width: parent.width
                 spacing: 14
 
+                Row {
+                    spacing: 8
+                    Btn { icone: "public"; texte: Tokimy.tr("Galerie", "Gallery"); actif: p.dansGalerie; onClic: p.dansGalerie = true }
+                    Btn { icone: "folder"; texte: Tokimy.tr("Mes thèmes", "My themes"); actif: !p.dansGalerie; onClic: p.dansGalerie = false }
+                }
+                Column {
+                    visible: p.dansGalerie
+                    width: parent.width
+                    spacing: 14
+                    Note {
+                        text: Tokimy.etatGalerie === "cours" ? Tokimy.tr("Chargement de la galerie…", "Loading the gallery…")
+                            : (Tokimy.etatGalerie === "copie" ? Tokimy.tr("Pas de connexion : voici la dernière copie. ", "Offline: showing the last copy. ") : "")
+                            + Tokimy.tr("Les thèmes sont montrés sur votre fond d'écran, avec ses couleurs.", "Themes are shown on your wallpaper, with its colors.")
+                    }
+                    Repeater {
+                        // construit seulement quand la galerie est affichée
+                        model: p.onglet === "themes" && p.dansGalerie ? Tokimy.galerie : []
+                        Rectangle {
+                            id: carte
+                            required property var modelData
+                            width: vue.width
+                            height: mini.height + 54
+                            radius: 12
+                            color: "#2c2e35"
+                            Miniature { id: mini; x: 1; y: 1; width: parent.width - 2; ratio: p.ratio; widgets: carte.modelData.widgets }
+                            Column {
+                                anchors { left: parent.left; leftMargin: 14; right: prendre.left; rightMargin: 10; verticalCenter: prendre.verticalCenter }
+                                Txt { width: parent.width; elide: Text.ElideRight; text: carte.modelData.nom; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
+                                Txt { visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: carte.modelData.auteur ? Tokimy.tr("par ", "by ") + carte.modelData.auteur : ""; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 12 } }
+                            }
+                            Btn { id: prendre; anchors { right: parent.right; rightMargin: 9; bottom: parent.bottom; bottomMargin: 9 }
+                                texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.poser(carte.modelData.nom, mini.adaptes()) }
+                        }
+                    }
+                    Btn { icone: "refresh"; texte: Tokimy.tr("Actualiser", "Refresh"); enabled: Tokimy.etatGalerie !== "cours"; onClic: Tokimy.listerGalerie() }
+                    Note { text: Tokimy.tr("Pour y ajouter le vôtre : Mes thèmes, puis Partager.", "To add yours: My themes, then Share.") }
+                }
+
+                Column {
+                visible: !p.dansGalerie
+                width: parent.width
+                spacing: 14
                 Titre { text: Tokimy.tr("Enregistrer mon bureau", "Save my desktop") }
                 Champ { id: nomTheme; width: parent.width; indice: Tokimy.tr("Nom du thème", "Theme name"); onValide: Tokimy.exporter(texte) }
                 Btn { icone: "save"; texte: Tokimy.tr("Enregistrer", "Save"); enabled: nomTheme.texte.trim() !== ""; onClic: Tokimy.exporter(nomTheme.texte) }
@@ -312,17 +399,24 @@ Rectangle {
                         radius: 12
                         color: "#2c2e35"
                         Column {
-                            anchors { left: parent.left; leftMargin: 14; right: appliquer.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: 14; right: actions.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             Txt { width: parent.width; elide: Text.ElideRight; text: theme.modelData.nom; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
                             Txt { text: `${theme.modelData.nombre} widget${theme.modelData.nombre > 1 ? "s" : ""}`; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 12 } }
                         }
-                        Btn { id: appliquer; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-                            texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.importer(theme.modelData.fichier) }
+                        Row {
+                            id: actions
+                            anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                            spacing: 8
+                            Btn { visible: theme.modelData.fichier.startsWith(Tokimy.mesThemes + "/"); icone: "share"; texte: Tokimy.tr("Partager", "Share"); onClic: Tokimy.partager(theme.modelData.fichier) }
+                            Btn { texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.importer(theme.modelData.fichier) }
+                        }
                     }
                 }
+                Note { text: Tokimy.tr("Partager ouvre GitHub dans le navigateur avec le thème et ses textes déjà remplis. Il rejoint la galerie une fois accepté. Il faut un compte GitHub.", "Share opens GitHub in your browser with the theme and its texts filled in. It joins the gallery once accepted. A GitHub account is needed.") }
                 Titre { text: Tokimy.tr("Importer un fichier", "Import a file") }
                 Champ { id: chemin; width: parent.width; indice: "/home/…/theme.tokimy"; onValide: Tokimy.importer(texte.trim().replace(/^~/, Tokimy.home)) }
                 Btn { icone: "download"; texte: Tokimy.tr("Importer", "Import"); enabled: chemin.texte.trim() !== ""; onClic: chemin.valide() }
+                }
             }
 
             // ---------- Réglages ----------

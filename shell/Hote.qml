@@ -19,7 +19,7 @@ Item {
     property real gy: 0
     readonly property real px: glisse ? gx : cfg.x
     readonly property real py: glisse ? gy : cfg.y
-    readonly property bool fondClair: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height) > 0.55
+    readonly property real clarteFond: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height)
     signal saisi
 
     function placer(): void {
@@ -53,7 +53,7 @@ Item {
     Loader {
         id: contenu
 
-        property color teinte: Tokimy.couleur(hote.cfg.couleur, hote.fondClair)
+        property color teinte: Tokimy.couleur(hote.cfg.couleur, hote.clarteFond)
         Behavior on teinte { ColorAnimation { duration: 250 } }
 
         opacity: hote.cfg.opacite

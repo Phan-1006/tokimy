@@ -1,0 +1,11 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Cadran",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "analogique", "x": 0.82, "y": 0.32, "taille": 1.2, "couleur": "fond1"},
+    {"type": "meteo", "x": 0.82, "y": 0.68},
+    {"type": "musique", "x": 0.82, "y": 0.87, "taille": 0.9}
+  ]
+}

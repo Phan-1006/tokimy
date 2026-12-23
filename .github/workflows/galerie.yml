@@ -1,0 +1,36 @@
+name: Galerie
+# Contrôle les thèmes proposés, puis refait galerie/index.json une fois sur main
+on:
+  pull_request:
+    paths: ["galerie/**", "scripts/galerie.py", "scripts/theme.py"]
+  push:
+    branches: [main]
+    paths: ["galerie/**", "scripts/galerie.py", "scripts/theme.py", ".github/workflows/galerie.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/galerie.py verifier
+  index:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: galerie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/galerie.py index
+      - run: |
+          git diff --quiet -- galerie/index.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Galerie : index à jour" -- galerie/index.json
+          git push

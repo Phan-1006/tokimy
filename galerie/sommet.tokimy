@@ -1,0 +1,9 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Sommet",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "verrou", "x": 0.5, "y": 0.2, "taille": 1.15, "couleur": "fond1", "profondeur": true}
+  ]
+}

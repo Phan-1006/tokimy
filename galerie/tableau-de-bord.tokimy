@@ -1,0 +1,12 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Tableau de bord",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "verrou", "x": 0.17, "y": 0.17, "taille": 0.65, "couleur": "fond1"},
+    {"type": "meteo", "x": 0.14, "y": 0.42, "couleur": "fond2"},
+    {"type": "systeme", "x": 0.15, "y": 0.63, "taille": 1.1, "couleur": "fond3"},
+    {"type": "musique", "x": 0.16, "y": 0.85, "couleur": "fond1"}
+  ]
+}
