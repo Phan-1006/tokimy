@@ -1,0 +1,197 @@
+<div align="center">
+
+<img src="tokimy.svg" width="120" alt="Icône de Tokimy : une horloge devant laquelle passe une montagne">
+
+# Tokimy
+
+**Horloges et widgets de bureau pour Hyprland, avec effet de profondeur :**
+le sujet de votre fond d'écran passe devant l'heure.
+
+[English](README.md) · [Installer](#installer) · [Widgets](#widgets) · [Thèmes](#thèmes-et-galerie) · [Participer](#participer)
+
+![Licence : GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)
+![Hyprland](https://img.shields.io/badge/Hyprland-pris%20en%20charge-58e1ff)
+![Quickshell 0.3+](https://img.shields.io/badge/Quickshell-0.3%2B-8a7cff)
+![Contributions bienvenues](https://img.shields.io/badge/PR-bienvenues-brightgreen)
+
+![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
+
+</div>
+
+Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horloge, ajoutez quelques widgets, et laissez le sujet de votre fond d'écran passer devant, comme sur l'écran de verrouillage d'un téléphone. Tout se règle à la souris, les couleurs suivent le fond d'écran, et l'interface est en français ou en anglais selon `LANG`.
+
+## Fonctions
+
+- **6 horloges** : classique, empilée, aiguilles, anneau, en toutes lettres, japonaise (kanji à la verticale)
+- **6 widgets** : météo, système, musique, agenda, contributions GitHub, sorties anime
+- **Vos propres widgets** : texte, image ou GIF animé, résultat d'une commande, configuration conky, ou n'importe quel fichier QML
+- **Effet de profondeur** : un détourage par IA, sur votre ordinateur, place le sujet du fond d'écran devant les widgets choisis
+- **Éditeur à la souris** : position, taille, police, couleur, opacité, ombre, profondeur, avec annulation
+- **Brouillons** : rien ne change sur le bureau sans « Appliquer » ; gardez autant de bureaux que vous voulez
+- **Couleurs tirées du fond d'écran**, ajustées pour rester lisibles selon ce qu'il y a derrière chaque widget
+- **Galerie de thèmes** montrés sur *votre* fond d'écran, et thèmes en un seul fichier `.tokimy` à partager
+- **Fait bon ménage avec l'existant** : modifiez ou masquez les widgets Quickshell déjà sur votre bureau
+- **Dans le menu des applications, mises à jour depuis l'interface** : plus de terminal après l'installation
+
+## Installer
+
+Il faut **Hyprland**, **[Quickshell](https://quickshell.org) 0.3 ou plus**, **Python 3** avec **Pillow**, et les polices **Rubik** et **Material Symbols Rounded**. Le widget Agenda utilise aussi `python-icalendar` et `python-dateutil`.
+
+```sh
+git clone https://github.com/elvisali029-boop/tokimy.git
+cd tokimy
+./tokimy status      # vérifie ce qui manque
+./tokimy installer   # Tokimy dans le menu des applications, et la commande tokimy
+./tokimy edit        # ouvre l'éditeur
+```
+
+Ensuite, ouvrez **Tokimy** depuis le menu des applications. Clic droit : afficher ou masquer les widgets.
+
+- **Effet de profondeur** : téléchargez le modèle de détourage depuis *Réglages › Effet de profondeur* (environ 171 Mo et quelques paquets Python), ou avec `./tokimy setup-depth`. Tout se fait sur votre ordinateur.
+- **Mises à jour** : Tokimy les cherche sur GitHub toutes les 6 h, prévient par une notification, et les installe en un clic depuis *Réglages › Tokimy*. Il n'écrase jamais des fichiers modifiés à la main.
+- **Au démarrage** : ajoutez `tokimy start` au démarrage de Hyprland, et associez `tokimy basculer` à un raccourci clavier si vous voulez.
+- **Retirer du menu** : `./tokimy desinstaller`. Vos réglages et thèmes sont gardés.
+
+## Widgets
+
+![Heure en toutes lettres, horloge à aiguilles et calendrier fait avec une commande](captures/style.jpg)
+
+| Widget | Ce qu'il montre | D'où viennent les données |
+|---|---|---|
+| **Météo** | Maintenant et les 3 prochains jours | [Open-Meteo](https://open-meteo.com), [MET Norway](https://api.met.no) en secours. Sans clé d'API |
+| **Système** | Processeur, mémoire, disque, température | Votre ordinateur |
+| **Musique** | Ce qui joue, avec la progression | Tout lecteur MPRIS |
+| **Agenda** | Les événements de la semaine par jour, avec « dans 25 min » pour le prochain | Adresses iCal (« adresse secrète au format iCal » de Google Agenda, Nextcloud, Proton, Outlook, `webcal://`), fichiers `.ics`, ou [khal](https://github.com/pimutils/khal) |
+| **GitHub** | Vos contributions des 26 dernières semaines dans la couleur du widget, avec total, série et record | La page publique de votre profil. Sans jeton |
+| **Sorties anime** | Les prochains épisodes avec le temps restant, à votre heure | [AniList](https://anilist.co) |
+
+L'agenda gère les répétitions, les dates sautées ou déplacées et les fuseaux horaires, et garde le dernier état hors connexion. Pour l'horloge japonaise, il faut une police japonaise, par exemple Noto Sans CJK ; le thème **Otaku** de la galerie l'associe aux sorties anime.
+
+### Vos propres widgets
+
+Dans l'éditeur, onglet *Widgets* :
+
+- **Texte** : ce que vous voulez, sur plusieurs lignes.
+- **Image, GIF** : un fichier de l'ordinateur (GIF et WebP animés compris).
+- **Commande** : ce qu'écrit une commande, relancée de toutes les secondes à toutes les heures (`uptime -p`, `cat ~/notes.txt`, `sensors`…). Elle est arrêtée au bout de 30 secondes.
+- **Conky** : vos configurations conky, redessinées par Tokimy (voir plus bas).
+- **Fichier QML** : pour tout le reste. Placez-le dans `~/.config/tokimy/widgets/`, il apparaît dans l'éditeur. Nom sans espace ni accent ; les tirets s'affichent comme des espaces.
+
+```sh
+mkdir -p ~/.config/tokimy/widgets
+cp exemples/Compte-a-rebours.qml ~/.config/tokimy/widgets/
+```
+
+Un widget QML est un élément visuel ordinaire qui a sa propre taille. S'il déclare `u` (échelle), `teinte` ou `police`, Tokimy les remplit avec les choix de l'éditeur. Avec `property bool interactif: true`, il reçoit les clics.
+
+> Une commande, un conky ou un fichier QML agit avec vos droits : n'ajoutez que ce que vous comprenez.
+
+### Conky
+
+Avec [conky](https://github.com/brndnmtthws/conky) installé, ajoutez le widget **Conky** et choisissez une configuration de `~/.config/conky/`, `~/.conky/` ou `~/.conkyrc`. Conky fournit les informations, Tokimy les dessine : votre conky se déplace, s'agrandit, a une ombre et l'effet de profondeur comme les autres widgets. Votre fichier n'est jamais modifié.
+
+Gérés : textes et variables, couleurs, polices, barres, graphiques, `alignr`, `alignc`, `goto`, `hr`, et l'ancienne syntaxe (avant conky 1.10). Pas encore gérés : dessins Lua/Cairo, `image`, `offset`, `voffset`. Si le même conky est déjà lancé ailleurs, arrêtez-le pour ne pas le voir en double.
+
+### Les widgets que vous avez déjà
+
+L'onglet *Déjà là* liste les widgets Quickshell posés sur votre bureau (`~/.config/quickshell/`). Pour chacun : **Modifier** (déplacer, agrandir ou masquer chaque bloc à la souris), **Supprimer** (rien n'est effacé, **Remettre** le fait revenir) ou **Comme à l'origine**. Une copie complète est gardée dans `~/.local/share/tokimy/sauvegardes/` avant toute modification. Les mêmes actions existent en commandes : `tokimy existants`, `modifier`, `retirer`, `remettre`, `origine`.
+
+Votre shell dessine déjà des widgets de bureau (Caelestia, par exemple) ? Laissez Tokimy les masquer pendant qu'il est ouvert, pour ne pas avoir deux couches l'une sur l'autre :
+
+```sh
+tokimy masquer nom-de-config autre-config   # noms utilisés avec qs -c
+tokimy masquer --aucun                      # ne plus rien masquer
+```
+
+## Éditeur
+
+![L'éditeur ouvert à droite, avec l'horloge sélectionnée](captures/editeur.jpg)
+
+| Geste | Effet |
+|---|---|
+| Glisser | déplacer (aimanté au centre) |
+| Molette | changer la taille |
+| Flèches, Maj + flèches | déplacer de 1 ou 10 pixels |
+| Suppr | supprimer |
+| Ctrl + P | aperçu sans l'éditeur |
+| Ctrl + S | garder en brouillon |
+| Ctrl + Z | annuler |
+| Échap | fermer l'éditeur |
+| Ctrl + Q | quitter Tokimy |
+
+Tout ce que vous faites dans l'éditeur est un **brouillon**. **Appliquer** le met sur le bureau. Si vous fermez sans appliquer, Tokimy demande quoi faire. L'onglet *Brouillons* garde autant de bureaux que vous voulez, en miniature, à modifier, renommer, copier ou appliquer. Un brouillon garde les widgets, mais pas les réglages (ville, agenda…).
+
+### Couleurs et fond d'écran
+
+Tokimy tire jusqu'à cinq teintes du fond d'écran. **Accorder au fond d'écran** les applique à tout le bureau (*Discret*, *Une couleur* ou *Multicolore*), ou choisissez une pastille « Du fond » pour un seul widget. Quand le fond change, les couleurs suivent, chacune éclaircie ou assombrie pour rester lisible.
+
+Le fond d'écran est détecté avec Caelestia, awww/swww et hyprpaper. Sinon, indiquez l'image dans *Réglages*.
+
+## Thèmes et galerie
+
+![La galerie de thèmes](captures/galerie.jpg)
+
+L'onglet *Thèmes* ouvre la **galerie** : chaque thème y est montré sur votre fond d'écran. **Essayer** le met dans le brouillon, Ctrl + Z l'enlève.
+
+**Partagez le vôtre** : *Mes thèmes* › enregistrer › **Partager**. GitHub s'ouvre avec le thème déjà rempli, prêt à proposer à la galerie. Voir [galerie/](galerie/README.md). Pour échanger des fichiers : `tokimy export mon-theme.tokimy` et `tokimy import mon-theme.tokimy`.
+
+Un thème ne contient que des réglages, jamais de code. Votre ville, votre fond d'écran, vos images, commandes, conky, widgets personnels, adresses d'agenda et nom GitHub ne sont jamais exportés.
+
+## Vie privée
+
+| | Ce qui sort de l'ordinateur |
+|---|---|
+| Météo | Rien tant qu'aucune ville n'est choisie, puis son nom et ses coordonnées (Open-Meteo, MET Norway) |
+| Agenda | L'adresse d'un agenda ne part que vers son serveur. Elle reste dans `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème |
+| GitHub | Votre nom d'utilisateur, vers github.com |
+| Sorties anime | Vos recherches et les titres suivis, vers AniList |
+| Galerie et mises à jour | Téléchargées depuis GitHub. Partager un thème envoie son contenu, textes compris |
+| Effet de profondeur, couleurs | Rien : tout est calculé sur votre ordinateur |
+
+## Dépannage
+
+- **Il manque quelque chose ?** Lancez `./tokimy status`.
+- **Deux horloges l'une sur l'autre ?** Votre shell dessine ses propres widgets : masquez-les avec `tokimy masquer` (voir plus haut).
+- **Plus léger ?** L'effet de profondeur est la partie la plus lourde : ne l'activez que pour les widgets qui en ont besoin.
+- **Un widget reste vide ?** Ouvrez *Réglages* et vérifiez sa source (ville, adresse d'agenda, nom GitHub).
+
+Testé pour l'instant sur CachyOS avec Hyprland et Caelestia. Les retours sur d'autres configurations sont les bienvenus.
+
+## Idées et feuille de route
+
+Toute aide est la bienvenue ; ouvrez d'abord une issue pour en parler :
+
+- importer des stickers animés à fond transparent directement depuis les sites de GIF
+- mieux s'intégrer aux widgets que vous avez déjà
+- consommer moins de ressources
+- d'autres styles d'horloge (flip, binaire…)
+- d'autres langues
+
+## Participer
+
+Tokimy est un projet communautaire : toute contribution est la bienvenue, d'un signalement de bug à un nouveau widget, en passant par un thème ou une traduction.
+
+- **Signaler un bug** : indiquez votre distribution, vos versions de Hyprland et de Quickshell, et le résultat de `./tokimy status`.
+- **Partager un thème** : bouton *Partager* dans l'éditeur (voir [galerie/](galerie/README.md)).
+- **Code** : travaillez sur une branche et ouvrez une pull request vers `main`.
+
+Organisation :
+
+- `shell/` : interface Quickshell. `Tokimy.qml` contient l'état, `Hote.qml` place un widget, avec un fichier par horloge ou widget. `Installation.qml` gère les mises à jour et le modèle de profondeur.
+- `retouche/` : module ajouté aux widgets existants pour les modifier.
+- `scripts/` : fond d'écran, détourage, météo, agenda, GitHub, anime, système, thèmes, galerie, mises à jour.
+- `galerie/` : les thèmes en ligne. `index.json` est refait par GitHub Actions à chaque ajout.
+
+**Nouveau widget intégré** : un fichier QML avec `u`, `teinte` et `police`, une ligne dans `catalogue` (`Tokimy.qml`) et son type dans `TYPES` (`scripts/theme.py`). Chaque texte visible passe par `Tokimy.tr("français", "English")`.
+
+Gardons Tokimy respectueux des machines : rien ne change sur le bureau sans « Appliquer », rien n'est effacé sans copie de sauvegarde, et rien ne sort de l'ordinateur sans être écrit dans le tableau « Vie privée ».
+
+## Crédits
+
+Créé par [Iro007](https://github.com/elvisali029-boop), avec [tous les contributeurs](https://github.com/elvisali029-boop/tokimy/graphs/contributors).
+
+Construit avec [Quickshell](https://quickshell.org) et [Hyprland](https://hyprland.org). Modèle de détourage : IS-Net, via [rembg](https://github.com/danielgatis/rembg). Météo : [Open-Meteo](https://open-meteo.com) et [MET Norway](https://api.met.no). Anime : [AniList](https://anilist.co). Photo des captures : [Cervin au coucher du soleil](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0.
+
+## Licence
+
+[GPL-3.0](LICENSE)
