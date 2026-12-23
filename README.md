@@ -92,7 +92,7 @@ A QML widget is a regular visual item with its own size. If it declares `u` (sca
 
 With [conky](https://github.com/brndnmtthws/conky) installed, add the **Conky** widget and pick a config from `~/.config/conky/`, `~/.conky/` or `~/.conkyrc`. Conky provides the data and Tokimy draws it, so it moves, scales, casts a shadow and gets the depth effect like any other widget. Your file is never changed.
 
-Supported: text and variables, colors, fonts, bars, graphs, `alignr`, `alignc`, `goto`, `hr`, and the pre-1.10 syntax. Not supported yet: Lua/Cairo drawings, `image`, `offset`, `voffset`.
+Supported: text and variables, colors, fonts, bars, graphs, `alignr`, `alignc`, `goto`, `hr`, and the pre-1.10 syntax. Not supported yet: Lua/Cairo drawings, `image`, `offset`, `voffset`. Each line picks a readable color for what is behind it. Colors written in your file keep their hue and are only lightened or darkened when they would get lost in the wallpaper; pick *White*, *Black* or a custom color to keep them exactly as written.
 
 ### Widgets you already have
 

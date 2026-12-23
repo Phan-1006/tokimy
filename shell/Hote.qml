@@ -66,6 +66,8 @@ Item {
             lier("teinte", () => contenu.teinte);
             // listes tout en hauteur : une couleur par ligne, selon le fond derrière elle (y et h dans le widget)
             lier("teinteLigne", () => (y, h) => Tokimy.couleur(hote.cfg.couleur, Tokimy.clarte(hote.x / hote.parent.width, (hote.y + y) / hote.parent.height, hote.width / hote.parent.width, h / hote.parent.height, hote.parent.width / hote.parent.height)));
+            // couleurs écrites dans un conky ; avec Blanc, Noir ou une couleur précise, elles restent telles quelles
+            lier("ajusterLigne", () => (c, y, h) => /^(blanc|noir|#)/.test(hote.cfg.couleur) ? c : Tokimy.ajuster(c, Tokimy.clarte(hote.x / hote.parent.width, (hote.y + y) / hote.parent.height, hote.width / hote.parent.width, h / hote.parent.height, hote.parent.width / hote.parent.height)));
             lier("ombreLignes", () => hote.cfg.ombre);
             lier("police", () => hote.cfg.police || "Rubik");
             lier("intervalle", () => hote.cfg.intervalle);

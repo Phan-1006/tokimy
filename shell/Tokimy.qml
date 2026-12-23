@@ -704,6 +704,11 @@ Singleton {
         }
         return c;
     }
+    // Ne touche une couleur imposée que si elle se perd dans le fond
+    function ajuster(c: color, clarteFond: real): color {
+        const v = luminance(c) + 0.05, f = Math.pow(clarteFond, 2.2) + 0.05;
+        return Math.max(v, f) / Math.min(v, f) >= 2.5 ? c : lisible(c, clarteFond);
+    }
     // clarteFond : luminosité (0 à 1) du fond d'écran derrière le widget
     function couleur(choix: string, clarteFond: real): color {
         if (choix === "blanc") return "#ffffff";
