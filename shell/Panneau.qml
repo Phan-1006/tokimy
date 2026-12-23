@@ -50,12 +50,47 @@ Rectangle {
         }
     }
 
+    onOngletChanged: vue.aller(0, false)
+    Shortcut { sequence: "PgDown"; enabled: p.visible && !Tokimy.question; onActivated: vue.avancer(vue.height * 0.85, true) }
+    Shortcut { sequence: "PgUp"; enabled: p.visible && !Tokimy.question; onActivated: vue.avancer(-vue.height * 0.85, true) }
+    Defil {
+        vue: vue
+        anchors { left: vue.right; leftMargin: 1; top: vue.top; bottom: vue.bottom }
+        onPrise: glisse.stop()
+    }
+
     Flickable {
         id: vue
         anchors { left: tete.left; right: tete.right; top: onglets.bottom; topMargin: 18; bottom: pied.top; bottomMargin: 10 }
         contentHeight: pages.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        property real but: 0
+        property bool enRoute: false // la molette vient de servir : une liste qui passe sous la souris ne la prend pas
+        function aller(y: real, doux: bool): void {
+            but = Math.min(Math.max(0, contentHeight - height), Math.max(0, y));
+            glisse.stop();
+            if (!doux) {
+                contentY = but;
+                return;
+            }
+            glisse.to = but;
+            glisse.start();
+        }
+        function avancer(dy: real, doux: bool): void { aller((glisse.running ? but : contentY) + dy, doux); }
+        // Hyprland n'annonce que 15 pixels par cran de molette, et réduit souvent le pavé tactile
+        function pas(e: var): real { return e.phase === Qt.NoScrollPhase ? e.angleDelta.y : (e.pixelDelta.y || e.angleDelta.y / 8) * 2.5; }
+        NumberAnimation { id: glisse; target: vue; property: "contentY"; duration: 140; easing.type: Easing.OutCubic }
+        Timer { id: arret; interval: 500; onTriggered: vue.enRoute = false }
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: e => {
+                vue.enRoute = true;
+                arret.restart();
+                vue.avancer(-vue.pas(e), e.phase === Qt.NoScrollPhase);
+            }
+        }
 
         Column {
             id: pages
@@ -335,8 +370,19 @@ Rectangle {
                         radius: 10
                         color: "#17181c"
                         clip: true
+                        Defil { vue: polices; anchors { right: parent.right; rightMargin: 2; top: parent.top; bottom: parent.bottom; topMargin: 6; bottomMargin: 6 } }
                         ListView {
-                            anchors { fill: parent; margins: 6 }
+                            id: polices
+                            interactive: false
+                            WheelHandler {
+                                enabled: !vue.enRoute
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: e => {
+                                    const haut = polices.originY, bas = haut + Math.max(0, polices.contentHeight - polices.height);
+                                    polices.contentY = Math.min(bas, Math.max(haut, polices.contentY - vue.pas(e)));
+                                }
+                            }
+                            anchors { fill: parent; margins: 6; rightMargin: 18 }
                             boundsBehavior: Flickable.StopAtBounds
                             clip: true
                             model: Qt.fontFamilies().filter(f => !/^Material (Symbols|Icons)/.test(f) && f.toLowerCase().includes(filtre.texte.toLowerCase()))
