@@ -22,7 +22,7 @@ Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horlog
 
 ## Fonctions
 
-- **6 horloges** : classique, empilée, aiguilles, anneau, en toutes lettres, japonaise (kanji à la verticale)
+- **8 horloges** : classique, empilée, aiguilles, anneau, en toutes lettres, japonaise (kanji à la verticale), et deux dans l'esprit de l'écran verrouillé d'iOS 26 : *Verre* (chiffres translucides au liseré lumineux) et *Géante* (chiffres étirés, faits pour l'effet de profondeur)
 - **6 widgets** : météo, système, musique, agenda, contributions GitHub, sorties anime
 - **Vos propres widgets** : texte, image ou GIF animé, résultat d'une commande, configuration conky, ou n'importe quel fichier QML
 - **Effet de profondeur** : un détourage par IA, sur votre ordinateur, place le sujet du fond d'écran devant les widgets choisis
