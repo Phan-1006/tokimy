@@ -61,7 +61,17 @@ def appliquer():
     if etat.get("devant"):
         return {"ok": False, "erreur": "diverge"}
     code, _ = git("pull", "--ff-only", "--quiet", delai=60)
+    if code == 0:
+        relancer()
     return {"ok": code == 0, "erreur": "" if code == 0 else "pull"} | version()
+
+
+def relancer():
+    """Relance Tokimy à froid : le rechargement à chaud de Quickshell ne voit pas les nouveaux
+    fichiers (un nouveau singleton, par exemple) et peut laisser l'interface cassée."""
+    commande = ICI / "tokimy"
+    subprocess.Popen(["bash", "-c", 'sleep 2; "$0" stop; "$0" start', str(commande)],
+                     start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def modele():

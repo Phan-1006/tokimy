@@ -674,7 +674,7 @@ Rectangle {
                 }
                 Note {
                     readonly property var raisons: ({
-                        ok: Tokimy.tr("Mis à jour. Relancez Tokimy pour voir les nouveautés.", "Updated. Restart Tokimy to see what's new."),
+                        ok: Tokimy.tr("Mis à jour : Tokimy redémarre tout seul.", "Updated: Tokimy restarts by itself."),
                         local: Tokimy.tr("Des fichiers de Tokimy ont été modifiés à la main : rien n'est écrasé.", "Tokimy's files were edited by hand: nothing is overwritten."),
                         diverge: Tokimy.tr("Votre copie a ses propres commits : mettez-la à jour avec git.", "Your copy has its own commits: update it with git."),
                         reseau: Tokimy.tr("Pas de réponse de GitHub. Vérifiez la connexion.", "No answer from GitHub. Check your connection."),
