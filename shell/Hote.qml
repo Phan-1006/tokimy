@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 
 // Place un widget à l'écran et le rend déplaçable dans l'éditeur
@@ -65,20 +64,17 @@ Item {
             const lier = (nom, f) => { if (item[nom] !== undefined) item[nom] = Qt.binding(f); };
             lier("u", () => hote.echelle * hote.cfg.taille);
             lier("teinte", () => contenu.teinte);
+            // listes tout en hauteur : une couleur par ligne, selon le fond derrière elle (y et h dans le widget)
+            lier("teinteLigne", () => (y, h) => Tokimy.couleur(hote.cfg.couleur, Tokimy.clarte(hote.x / hote.parent.width, (hote.y + y) / hote.parent.height, hote.width / hote.parent.width, h / hote.parent.height, hote.parent.width / hote.parent.height)));
+            lier("ombreLignes", () => hote.cfg.ombre);
             lier("police", () => hote.cfg.police || "Rubik");
             lier("intervalle", () => hote.cfg.intervalle);
             if (hote.cfg.type !== "perso")
                 lier("contenu", () => hote.cfg.contenu);
         }
-        layer.enabled: hote.cfg.ombre
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            // ombre opposée au texte : sombre sous un texte clair, claire sous un texte foncé
-            shadowColor: contenu.teinte.hslLightness > 0.5 ? "#000000" : "#ffffff"
-            shadowOpacity: contenu.teinte.hslLightness > 0.5 ? 0.6 : 0.35
-            shadowBlur: 0.6
-            shadowVerticalOffset: 2
-        }
+        // les listes colorées ligne par ligne dessinent elles-mêmes leurs ombres
+        layer.enabled: hote.cfg.ombre && item?.ombreLignes === undefined
+        layer.effect: Ombre { teinte: contenu.teinte }
     }
 
     // Dans l'éditeur, un widget vide ou en erreur reste visible pour pouvoir le régler
