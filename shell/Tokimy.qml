@@ -64,6 +64,8 @@ Singleton {
     // Noms simples seulement : avec une espace et un accent, Qt plante à la fermeture
     function contenuValide(w: var): string {
         const c = typeof w.contenu === "string" ? w.contenu.slice(0, 4000) : "";
+        if (w.type === "musique")
+            return c === "paroles" ? c : "";
         return w.type === "perso" && !/^[A-Za-z0-9][A-Za-z0-9_-]*\.qml$/.test(c) ? "" : c;
     }
     function modele(type: string): var { return catalogue.find(c => c.type === type) ?? null; }
@@ -926,9 +928,44 @@ Singleton {
     onLecteurChanged: if (lecteur?.isPlaying) dernierActif = lecteur
     readonly property real progression: lecteur && lecteur.length > 0 ? Math.min(1, lecteur.position / lecteur.length) : 0
     Timer {
-        interval: 1000
+        interval: r.paroles.length ? 200 : 1000
         running: (r.lecteur?.isPlaying ?? false) && r.present("musique")
         repeat: true
         onTriggered: r.lecteur.positionChanged()
+    }
+
+    // Paroles : [[ms, texte], ...], voir scripts/paroles.py
+    property var paroles: []
+    property string etatParoles: "" // "", "cours", "vide", "erreur"
+    readonly property bool veutParoles: charge && widgets.some(w => w.type === "musique" && w.contenu === "paroles")
+    readonly property string morceau: veutParoles && lecteur?.trackTitle ? [lecteur.trackArtist, lecteur.trackTitle, Math.round(lecteur.length)].join("\n") : ""
+    readonly property int ligneParole: {
+        const t = (lecteur?.position ?? 0) * 1000 + 150;
+        let i = -1;
+        while (i + 1 < paroles.length && paroles[i + 1][0] <= t) i++;
+        return i;
+    }
+    Script { id: parolesProc }
+    onMorceauChanged: {
+        parolesProc.running = false;
+        paroles = [];
+        etatParoles = morceau ? "cours" : "";
+        attenteParoles.restart();
+    }
+    // les lecteurs donnent le titre, l'artiste et la durée en plusieurs fois
+    Timer { id: attenteParoles; interval: 700; onTriggered: r.chercherParoles() }
+    Timer { id: reessaiParoles; interval: 30000; onTriggered: if (r.etatParoles === "erreur") r.chercherParoles() }
+    function chercherParoles(): void {
+        if (!morceau)
+            return;
+        const l = lecteur, duree = l.lengthSupported ? l.length : 0, demande = morceau;
+        parolesProc.lancer(["python3", `${scripts}/paroles.py`, l.trackArtist ?? "", l.trackTitle, l.trackAlbum ?? "", String(duree), String(l.metadata["xesam:url"] ?? "")], v => {
+            if (demande !== r.morceau)
+                return;
+            r.paroles = v.lignes;
+            r.etatParoles = !v.ok ? "erreur" : v.lignes.length ? "" : "vide";
+            if (!v.ok)
+                reessaiParoles.restart();
+        });
     }
 }

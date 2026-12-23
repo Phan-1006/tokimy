@@ -60,7 +60,7 @@ Ensuite, ouvrez **Tokimy** depuis le menu des applications. Clic droit : affiche
 |---|---|---|
 | **Météo** | Maintenant et les 3 prochains jours | [Open-Meteo](https://open-meteo.com), [MET Norway](https://api.met.no) en secours. Sans clé d'API |
 | **Système** | Processeur, mémoire, disque, température | Votre ordinateur |
-| **Musique** | Ce qui joue, avec la progression | Tout lecteur MPRIS |
+| **Musique** | Ce qui joue, avec la progression et, si vous les activez, les paroles qui suivent la chanson | Tout lecteur MPRIS. Paroles de [LRCLIB](https://lrclib.net), sans compte ; le titre, l'artiste, l'album et la durée y sont envoyés. Ou les vôtres : `Artiste - Titre.lrc` dans `~/.local/share/tokimy/paroles` |
 | **Agenda** | Les événements de la semaine par jour, avec « dans 25 min » pour le prochain | Adresses iCal (« adresse secrète au format iCal » de Google Agenda, Nextcloud, Proton, Outlook, `webcal://`), fichiers `.ics`, ou [khal](https://github.com/pimutils/khal) |
 | **GitHub** | Vos contributions des 26 dernières semaines dans la couleur du widget, avec total, série et record | La page publique de votre profil. Sans jeton |
 | **Sorties anime** | Les prochains épisodes avec le temps restant, à votre heure | [AniList](https://anilist.co) |
@@ -145,6 +145,7 @@ Un thème ne contient que des réglages, jamais de code. Votre ville, votre fond
 | Agenda | L'adresse d'un agenda ne part que vers son serveur. Elle reste dans `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème |
 | GitHub | Votre nom d'utilisateur, vers github.com |
 | Sorties anime | Vos recherches et les titres suivis, vers AniList |
+| Paroles | Rien tant qu'elles ne sont pas activées, puis le titre, l'artiste, l'album et la durée de ce qui joue, vers LRCLIB. Rien si vous avez votre propre fichier `.lrc` |
 | Galerie et mises à jour | Téléchargées depuis GitHub. Partager un thème envoie son contenu, textes compris |
 | Effet de profondeur, couleurs | Rien : tout est calculé sur votre ordinateur |
 

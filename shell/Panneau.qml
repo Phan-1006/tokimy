@@ -186,6 +186,18 @@ Rectangle {
                             Btn { required property var modelData; texte: modelData.nom; actif: p.w?.contenu === modelData.fichier; onClic: p.regler({ contenu: modelData.fichier }) }
                         }
                     }
+                    Bascule {
+                        visible: p.w?.type === "musique"
+                        width: parent.width
+                        nom: Tokimy.tr("Paroles", "Lyrics")
+                        aide: Tokimy.tr("Elles défilent avec la musique. Le titre et l'artiste sont envoyés à LRCLIB.", "They follow the music. The title and artist are sent to LRCLIB.")
+                        valeur: p.w?.contenu === "paroles"
+                        onChange: v => p.regler({ contenu: v ? "paroles" : "" })
+                    }
+                    Note {
+                        visible: p.w?.type === "musique" && p.w.contenu === "paroles"
+                        text: Tokimy.tr("Pour mettre les vôtres : un fichier « Artiste - Titre.lrc » dans ", "To use your own: an \"Artist - Title.lrc\" file in ") + `${Tokimy.donnees}/paroles`.replace(Tokimy.home, "~")
+                    }
                     Column {
                         visible: p.w?.type === "anime"
                         width: parent.width

@@ -62,7 +62,7 @@ From now on, open **Tokimy** from your app launcher. Right-click it to show or h
 |---|---|---|
 | **Weather** | Now and the next 3 days | [Open-Meteo](https://open-meteo.com), [MET Norway](https://api.met.no) as a fallback. No API key |
 | **System** | CPU, memory, disk, temperature | Your computer |
-| **Music** | What's playing, with progress | Any MPRIS player |
+| **Music** | What's playing, with progress and, if you turn them on, lyrics that follow the song | Any MPRIS player. Lyrics from [LRCLIB](https://lrclib.net), no account; the title, artist, album and length are sent there. Or your own `Artist - Title.lrc` in `~/.local/share/tokimy/paroles` |
 | **Calendar** | This week's events by day, with "in 25 min" for the next one | iCal links (Google Calendar's *secret address in iCal format*, Nextcloud, Proton, Outlook, `webcal://`), `.ics` files, or [khal](https://github.com/pimutils/khal) |
 | **GitHub** | Your last 26 weeks of contributions in the widget's color, with total, streak and best streak | Your public profile page. No token |
 | **Upcoming anime** | Next episodes with time left, in your time zone | [AniList](https://anilist.co) |
@@ -147,6 +147,7 @@ A theme only holds settings, never code. Your city, wallpaper, images, commands,
 | Calendar | Your calendar link goes only to that calendar's server. It stays in `config.json`, is never shown in full and never goes into a theme |
 | GitHub | Your username, to github.com |
 | Upcoming anime | Your searches and followed titles, to AniList |
+| Lyrics | Nothing until you turn them on, then the title, artist, album and length of what is playing, to LRCLIB. Nothing if you have your own `.lrc` file |
 | Gallery and updates | Downloaded from GitHub. Sharing a theme sends its content, texts included |
 | Depth effect, colors | Nothing: they are computed on your computer |
 
