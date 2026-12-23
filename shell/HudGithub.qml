@@ -81,6 +81,7 @@ Column {
             Layout.alignment: Qt.AlignVCenter
             spacing: 6 * w.u
             Row {
+                Layout.fillWidth: true // sans ligne qui remplit, la colonne ne peut pas s'élargir
                 spacing: 8 * w.u
                 Txt {
                     id: total
@@ -96,6 +97,7 @@ Column {
                 }
             }
             Row {
+                Layout.fillWidth: true
                 spacing: 5 * w.u
                 Icone {
                     anchors.verticalCenter: parent.verticalCenter
@@ -119,6 +121,7 @@ Column {
                 Row {
                     id: chiffre
                     required property var modelData
+                    Layout.fillWidth: true
                     spacing: 8 * w.u
                     Txt {
                         id: nombre

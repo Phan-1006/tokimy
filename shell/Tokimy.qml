@@ -52,7 +52,8 @@ Singleton {
         { type: "hud-systeme", nom: tr("Système", "System"), fichier: "HudSysteme.qml", icone: "memory", horloge: false, hud: true },
         { type: "hud-github", nom: "GitHub", fichier: "HudGithub.qml", icone: "commit", horloge: false, hud: true },
         { type: "hud-musique", nom: tr("En lecture", "Now playing"), fichier: "HudMusique.qml", icone: "music_note", horloge: false, hud: true },
-        { type: "hud-horloge", nom: tr("Horloge", "Clock"), fichier: "HudHorloge.qml", icone: "schedule", horloge: true, hud: true }
+        { type: "hud-horloge", nom: tr("Horloge", "Clock"), fichier: "HudHorloge.qml", icone: "schedule", horloge: true, hud: true },
+        { type: "hud-degrade", nom: tr("Dégradé de contraste", "Contrast gradient"), fichier: "HudDegrade.qml", icone: "gradient", horloge: false, hud: true, exemple: "gauche" }
     ]
     // Widgets de l'utilisateur : des fichiers QML dans ce dossier
     readonly property string dossierPerso: config.replace(/[^\/]*$/, "") + "widgets"
@@ -75,6 +76,8 @@ Singleton {
         const c = typeof w.contenu === "string" ? w.contenu.slice(0, 4000) : "";
         if (w.type === "musique")
             return c === "paroles" ? c : "";
+        if (w.type === "hud-degrade") // côté, puis largeur et opacité facultatives : « droite 640 0.62 »
+            return /^(gauche|droite)( \d{2,4} (0(\.\d+)?|1))?$/.test(c) ? c : "gauche";
         return w.type === "perso" && !/^[A-Za-z0-9][A-Za-z0-9_-]*\.qml$/.test(c) ? "" : c;
     }
     function modele(type: string): var { return catalogue.find(c => c.type === type) ?? null; }
@@ -673,6 +676,9 @@ Singleton {
     property color texteCaelestia2: "transparent"
     property color texteWal1: "transparent"
     property color texteWal2: "transparent"
+    property color fondCaelestia: "transparent" // fond du shell, pour les dégradés du HUD
+    property color fondWal: "transparent"
+    readonly property color fondShell: shellCaelestia.length ? fondCaelestia : fondWal
     readonly property var shellPalette: shellCaelestia.length ? shellCaelestia : shellWal
     readonly property string shellNom: shellCaelestia.length ? "Caelestia" : shellWal.length ? "pywal" : ""
 
@@ -688,6 +694,7 @@ Singleton {
                 r.shellCaelestia = [c.primary, c.secondary, c.tertiary].filter(h => /^[0-9a-fA-F]{6}$/.test(h)).map(h => `#${h}`);
                 r.texteCaelestia1 = /^[0-9a-fA-F]{6}$/.test(c.onSurface) ? `#${c.onSurface}` : "transparent";
                 r.texteCaelestia2 = /^[0-9a-fA-F]{6}$/.test(c.onSurfaceVariant) ? `#${c.onSurfaceVariant}` : "transparent";
+                r.fondCaelestia = /^[0-9a-fA-F]{6}$/.test(c.background) ? `#${c.background}` : "transparent";
             } catch (e) {}
         }
     }
@@ -702,6 +709,7 @@ Singleton {
                 r.shellWal = [c.color4, c.color5, c.color6].filter(h => /^#[0-9a-fA-F]{6}$/.test(h));
                 r.texteWal1 = /^#[0-9a-fA-F]{6}$/.test(j.special?.foreground) ? j.special.foreground : "transparent";
                 r.texteWal2 = /^#[0-9a-fA-F]{6}$/.test(c.color7) ? c.color7 : "transparent";
+                r.fondWal = /^#[0-9a-fA-F]{6}$/.test(j.special?.background) ? j.special.background : "transparent";
             } catch (e) {}
         }
     }

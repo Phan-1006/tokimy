@@ -40,13 +40,14 @@ Rectangle {
                 return f(x, width) > 0.35 || pire > 0.75;
             }
             z: modelData.profondeur && !cache ? 1 : 3
-            // même placement que Hote.qml : le widget reste entier à l'écran
-            function dedans(centre: real, taille: real, place: real): real {
-                const v = centre - taille / 2;
+            // même placement que Hote.qml : le point d'ancrage en (x, y), le widget entier à l'écran
+            function dedans(point: real, taille: real, place: real, ancre: real): real {
+                const v = point - taille * ancre;
                 return taille < place ? Math.min(place - taille, Math.max(0, v)) : v;
             }
-            x: dedans(m.width * modelData.x, width, m.width)
-            y: dedans(m.height * modelData.y, height, m.height)
+            readonly property string ancre: modelData.ancre ?? ""
+            x: dedans(m.width * modelData.x, width, m.width, /gauche/.test(ancre) ? 0 : /droite/.test(ancre) ? 1 : 0.5)
+            y: dedans(m.height * modelData.y, height, m.height, /haut/.test(ancre) ? 0 : /bas/.test(ancre) ? 1 : 0.5)
             opacity: modelData.opacite
             readonly property bool programme: ["commande", "conky", "perso"].includes(modelData.type)
             source: programme ? "Vignette.qml" : Tokimy.source(modelData)

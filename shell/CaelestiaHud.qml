@@ -54,6 +54,37 @@ Singleton {
         onLoaded: c.masque = text().split("\n").includes("caelestia-hud")
         onLoadFailed: c.masque = false
     }
+    // Le bureau du HUD refait avec les widgets de Tokimy, aux mêmes pixels et aux mêmes coins,
+    // en brouillon : on peut tout déplacer avant d'appliquer. Le HUD est masqué pendant ce temps.
+    function reproduire(): void {
+        const ecrans = Array.from(Quickshell.screens);
+        const e = ecrans.find(s => s.name === Tokimy.ecranEdition) ?? ecrans[0];
+        const W = e?.width || 1920, H = e?.height || 1080, t = 1080 / H; // t annule la mise à l'échelle de Tokimy
+        const a = etat.widgets ?? [];
+        const l = [];
+        const poser = (type, x, y, ancre, plus) => l.push(Object.assign({ type: type, x: x / W, y: y / H, ancre: ancre, taille: t, couleur: "shell1" }, plus ?? {}));
+        // dégradés et horloge d'abord : derrière le sujet de la photo, comme dans Caelestia
+        for (const d of etat.degrades ?? [])
+            poser("hud-degrade", d.cote === "droite" ? W : 0, 0, d.cote === "droite" ? "haut-droite" : "haut-gauche", { contenu: `${d.cote} ${d.largeur} ${d.opacite}`, taille: 1, profondeur: true, ombre: false }); // taille 1 : toute la hauteur de l'écran
+        if (a.includes("DepthClock"))
+            // l'horloge de Caelestia suit la hauteur de l'écran, contrairement aux widgets
+            poser("hud-horloge", W / 2, Math.max(20, H * 0.08), "haut", { taille: (etat.horloge?.echelle ?? 0.28) / 0.13, profondeur: etat.horloge?.profondeur !== false, ombre: false });
+        else if (a.includes("DesktopClock"))
+            poser("hud-horloge", W / 2, Math.max(20, H * 0.08), "haut", { taille: 1, ombre: false });
+        if (a.includes("DesktopWeather")) poser("hud-meteo", 110, 70, "haut-gauche");
+        if (a.includes("DesktopTodo")) poser("hud-taches", 110, 330, "haut-gauche");
+        // le bloc lecteur fait 130 px : son haut tombe à y = 860 comme dans le HUD, les paroles poussent au-dessus
+        if (a.includes("DesktopNowPlaying")) poser("hud-musique", 110, 860 + 130, "bas-gauche");
+        if (a.includes("DesktopAgenda")) poser("hud-agenda", W - 50, 70, "haut-droite");
+        if (a.includes("DesktopSystem")) poser("hud-systeme", W - 50, 330, "haut-droite");
+        if (a.includes("GithubActivity")) poser("hud-github", W - 50, 640, "haut-droite");
+        if (!l.length)
+            return;
+        Tokimy.poser(Tokimy.tr("Mon bureau Caelestia", "My Caelestia desktop"), l);
+        if (!masque)
+            masquer(true);
+    }
+
     function masquer(oui: bool): void {
         Tokimy.agirExistant("masquer", (oui ? "+" : "-") + "caelestia-hud");
         detecter();

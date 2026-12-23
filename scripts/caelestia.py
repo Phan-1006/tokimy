@@ -2,7 +2,8 @@
 """Le HUD de bureau de Caelestia (widgets dans modules/background), s'il est installé.
 
 caelestia.py detecter   -> Caelestia présent, widgets du HUD trouvés, horloge à profondeur, HUD masqué ou non,
-                           GIF de la météo et sa vitesse, GIF de la musique, mascottes au-dessus du lecteur
+                           GIF de la météo et sa vitesse, GIF de la musique, mascottes au-dessus du lecteur,
+                           dégradés de contraste, taille de l'horloge à profondeur
 
 Rien n'est modifié ici. Pour masquer le HUD pendant que Tokimy est ouvert, la commande tokimy
 passe par le mode « économie de ressources » de Caelestia (fichier d'état resource-saving),
@@ -61,6 +62,20 @@ def mascottes():
     return [str(f) for f in fichiers if f.is_file() and CAELESTIA.resolve() in f.parents][:8]
 
 
+def degrades():
+    """Les bandes sombres le long des bords que Background.qml peut dessiner pour lire le HUD."""
+    try:
+        texte = (FOND / "Background.qml").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    motif = r"anchors\.(left|right):\s*parent\.\1\s+width:\s*(\d+)\s+gradient:.{0,300}?m3background,\s*([\d.]+)\)"
+    return [{"cote": "gauche" if c == "left" else "droite", "largeur": int(l), "opacite": float(o)}
+            for c, l, o in re.findall(motif, texte, re.S)][:2]
+
+
+TAILLES = {"mini": 0.13, "compact": 0.19, "standard": 0.28, "large": 0.36, "huge": 0.44}
+
+
 def detecter():
     if not (CAELESTIA / "shell.qml").exists():
         return {"present": False, "widgets": []}
@@ -78,7 +93,10 @@ def detecter():
     return {"present": True, "tourne": tourne(), "widgets": widgets, "profondeur": profondeur,
             "economie": economie, "fond": fond.get("enabled", True) is not False,
             "gif": gif(config), "gif_vitesse": vitesse if isinstance(vitesse, (int, float)) else 0.7,
-            "gif_musique": chemin(config, "mediaGif", "root:/assets/bongocat.gif"), "mascottes": mascottes()}
+            "gif_musique": chemin(config, "mediaGif", "root:/assets/bongocat.gif"), "mascottes": mascottes(),
+            "degrades": degrades(),
+            "horloge": {"echelle": TAILLES.get(fond.get("depthClock", {}).get("size"), 0.28),
+                        "profondeur": fond.get("depthClock", {}).get("depthEffect", True) is not False}}
 
 
 def main():
