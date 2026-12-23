@@ -133,14 +133,9 @@ Singleton {
                 return;
             }
             r.dernierTexte = text();
-            r.widgets = r.normaliser(c.widgets);
-            r.heure24 = c.heure24 !== false;
-            r.ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
-            r.agendaSources = Array.isArray(c.agenda) ? c.agenda.filter(a => typeof a === "string" && a && a.length < 2000).slice(0, 10) : [];
-            r.githubUtilisateur = typeof c.github === "string" && /^[A-Za-z0-9-]{1,39}$/.test(c.github) ? c.github : "";
-            r.animes = (Array.isArray(c.animes) ? c.animes : []).filter(a => a && Number.isInteger(a.id) && a.id > 0 && typeof a.titre === "string").slice(0, 30);
-            r.fondManuel = typeof c.fond === "string" ? c.fond : "";
+            r.lire(c);
             r.charge = true;
+            r.reference = r.texteActuel;
         }
         onLoadFailed: {
             if (r.charge)
@@ -152,12 +147,50 @@ Singleton {
         }
     }
 
+    function lire(c: var): void {
+        widgets = normaliser(c.widgets);
+        heure24 = c.heure24 !== false;
+        ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
+        agendaSources = Array.isArray(c.agenda) ? c.agenda.filter(a => typeof a === "string" && a && a.length < 2000).slice(0, 10) : [];
+        githubUtilisateur = typeof c.github === "string" && /^[A-Za-z0-9-]{1,39}$/.test(c.github) ? c.github : "";
+        animes = (Array.isArray(c.animes) ? c.animes : []).filter(a => a && Number.isInteger(a.id) && a.id > 0 && typeof a.titre === "string").slice(0, 30);
+        fondManuel = typeof c.fond === "string" ? c.fond : "";
+    }
+
+    // Dans l'éditeur, tout est un brouillon : rien n'est écrit avant que l'utilisateur applique
+    readonly property string texteActuel: JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, github: githubUtilisateur, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n"
+    property string reference: "" // réglages appliqués
+    readonly property bool modifie: edition && texteActuel !== reference
+    // ce que les autres écrans continuent d'afficher pendant l'édition
+    readonly property var appliques: edition && reference ? JSON.parse(reference).widgets : widgets
+    readonly property var idsAppliques: appliques.map(w => w.id)
+
     Timer { id: sauvegarde; interval: 300; onTriggered: r.ecrire() }
-    function sauver(): void { if (charge) sauvegarde.restart(); }
+    function sauver(): void { if (charge && !edition) sauvegarde.restart(); }
     function ecrire(): void {
         sauvegarde.stop();
-        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, github: githubUtilisateur, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
+        dernierTexte = texteActuel;
+        reference = texteActuel;
         fichier.setText(dernierTexte);
+    }
+
+    // Première ouverture : place l'horloge toute seule. Ce n'est pas un choix de l'utilisateur, donc c'est
+    // enregistré tout de suite, mais sans rien enregistrer d'autre de son brouillon.
+    function placerDepart(id: string, place: var): void {
+        const poser = l => l.map(w => w.id === id ? Object.assign({}, w, place) : w);
+        if (!edition) {
+            widgets = poser(widgets);
+            ecrire();
+            return;
+        }
+        const c = JSON.parse(reference), avant = c.widgets.find(w => w.id === id), actuel = widget(id);
+        if (!avant || !actuel || actuel.x !== avant.x || actuel.y !== avant.y)
+            return; // déjà déplacée ou supprimée à la main
+        c.widgets = poser(c.widgets);
+        widgets = poser(widgets);
+        reference = JSON.stringify(c, null, 2) + "\n";
+        dernierTexte = reference;
+        fichier.setText(reference);
     }
 
     // ---------- Modifications (avec annulation) ----------
@@ -215,12 +248,8 @@ Singleton {
 
     function basculerEdition(): void {
         if (edition) {
-            edition = false;
-            selection = "";
-            ecrire();
-            fichier.waitForJob();
             // ferme aussi Tokimy s'il masque d'autres widgets, pour les remettre
-            Quickshell.execDetached([commande, "_fin_edition"]);
+            quitterEdition([commande, "_fin_edition"]);
         } else {
             ecranEdition = Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "";
             if (!Quickshell.screens.some(s => s.name === ecranEdition))
@@ -230,8 +259,51 @@ Singleton {
             listerPersos();
             listerExistants();
             listerConkys();
+            if (sauvegarde.running)
+                ecrire();
+            historique = [];
+            derniereCle = "";
+            reference = texteActuel;
             edition = true;
         }
+    }
+
+    // Quitter l'éditeur : s'il reste des changements, l'utilisateur décide d'abord. Puis lance la commande.
+    property var suite: null // commande en attente de sa réponse
+    readonly property bool question: edition && suite !== null
+    function quitterEdition(commandeSuivante: var): void {
+        if (modifie) {
+            apercu = false;
+            suite = commandeSuivante;
+        } else
+            finir(commandeSuivante);
+    }
+    function repondre(garder: bool): void {
+        const s = suite;
+        if (garder)
+            ecrire();
+        else {
+            lire(JSON.parse(reference));
+            // les données demandées pour le brouillon (autre ville, autre compte…) ne valent plus
+            meteo = github = agenda = null;
+            if (veutMeteo) actualiserMeteo();
+            if (veutGithub) actualiserGithub();
+            if (veutAgenda) actualiserAgenda();
+        }
+        finir(s);
+    }
+    // Bouton « Appliquer » : accord donné, on ferme l'éditeur
+    function appliquerBrouillon(): void {
+        ecrire();
+        basculerEdition();
+    }
+    function finir(commandeSuivante: var): void {
+        suite = null;
+        edition = false;
+        selection = "";
+        historique = [];
+        fichier.waitForJob();
+        Quickshell.execDetached(commandeSuivante);
     }
 
     // ---------- Widgets d'autres programmes, déjà installés ----------
@@ -251,27 +323,36 @@ Singleton {
         existantsProc.lancer(["sh", "-c", '"$0" "$@" >/dev/null 2>&1 </dev/null; "$0" existants', commande, action, nom], v => { r.existants = v.widgets ?? []; });
     }
     function modifierExistant(nom: string): void {
-        ecrire();
-        fichier.waitForJob();
-        Quickshell.execDetached([commande, "modifier", nom]);
+        quitterEdition([commande, "modifier", nom]);
     }
 
     // Ferme Tokimy en entier ; la commande relance aussi les widgets masqués
     function quitter(): void {
+        if (edition) {
+            quitterEdition([commande, "_stop"]);
+            return;
+        }
         ecrire();
         fichier.waitForJob();
-        Quickshell.execDetached([commande, "stop"]);
+        Quickshell.execDetached([commande, "_stop"]);
     }
 
     IpcHandler {
         target: "tokimy"
         function editer(): void { r.basculerEdition(); }
+        // avant de fermer Tokimy : « demande » s'il faut d'abord la réponse de l'utilisateur
+        function fermer(): string {
+            if (!r.modifie)
+                return "ok";
+            if (!r.suite) r.quitter();
+            return "demande";
+        }
         function importer(chemin: string): void { r.importer(chemin); }
         function apercu(): void { if (r.edition) r.apercu = !r.apercu; }
         function ajouter(type: string): void { r.ajouter(type, ""); }
         function annuler(): void { r.annuler(); }
         function etat(): string {
-            return JSON.stringify({ edition: r.edition, apercu: r.apercu, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
+            return JSON.stringify({ edition: r.edition, modifie: r.modifie, question: r.question, apercu: r.apercu, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
         }
     }
 
@@ -315,14 +396,16 @@ Singleton {
             message = tr("Ce nom existe déjà : choisissez-en un autre.", "That name is taken: pick another one.");
             return;
         }
-        ecrire();
-        // l'écriture du fichier se termine juste avant le lancement du script
-        fichier.waitForJob();
-        themeProc.lancer(["python3", `${scripts}/theme.py`, "exporter", config, `${mesThemes}/${propre}.tokimy`, propre], v => {
+        // le brouillon s'enregistre comme thème sans être appliqué au bureau
+        brouillon.setText(JSON.stringify({ widgets: widgets }));
+        brouillon.waitForJob();
+        themeProc.lancer(["python3", `${scripts}/theme.py`, "exporter", brouillon.path, `${mesThemes}/${propre}.tokimy`, propre], v => {
             r.message = v.ok ? tr("Enregistré : ", "Saved: ") + v.fichier : v.erreur;
+            Quickshell.execDetached(["rm", "-f", brouillon.path]);
             r.listerThemes();
         });
     }
+    FileView { id: brouillon; path: r.config.replace(/[^\/]*$/, "") + "brouillon.json"; preload: false; printErrors: false }
     function importer(chemin: string): void {
         themeProc.lancer(["python3", `${scripts}/theme.py`, "lire", chemin], v => {
             if (!v.ok) {
@@ -336,7 +419,7 @@ Singleton {
         selection = "";
         // un thème ne remplace pas les images, commandes, conky et widgets personnels
         appliquer(normaliser(liste.concat(widgets.filter(w => modele(w.type).local))), "");
-        message = tr("Thème appliqué : ", "Theme applied: ") + nom + tr("\nCtrl+Z pour revenir en arrière", "\nCtrl+Z to go back");
+        message = tr("Thème à l'essai : ", "Trying theme: ") + nom + tr("\nCtrl+Z pour revenir en arrière", "\nCtrl+Z to go back");
     }
 
     // ---------- Galerie en ligne ----------
@@ -358,9 +441,7 @@ Singleton {
                 r.message = v.erreur;
                 return;
             }
-            Quickshell.execDetached(["xdg-open", v.url]);
-            if (r.edition)
-                r.basculerEdition();
+            r.quitterEdition(["sh", "-c", 'xdg-open "$1"; exec "$0" _fin_edition', r.commande, v.url]);
         });
     }
 

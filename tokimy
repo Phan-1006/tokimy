@@ -107,7 +107,11 @@ A
 case "${1:-aide}" in
     start) demarrer ;;
     basculer) if tourne; then exec "$ici/tokimy" stop; else demarrer; fi ;;
-    stop) if tourne; then qs -p "$ici/shell" kill; fi; restaurer ;;
+    stop)
+        # des changements non appliqués : Tokimy pose d'abord la question à l'écran
+        if tourne && [[ "$(timeout 2 qs -p "$ici/shell" ipc call tokimy fermer 2>/dev/null)" == demande ]]; then exit 0; fi
+        exec "$ici/tokimy" _stop ;;
+    _stop) if tourne; then qs -p "$ici/shell" kill; fi; restaurer ;;
     masquer)
         shift
         if [[ $# -eq 0 ]]; then
@@ -187,7 +191,7 @@ case "${1:-aide}" in
         else
             lancer_config "$2"
         fi ;;
-    _fin_edition) if [[ -s $liste ]]; then exec "$ici/tokimy" stop; fi ;;
+    _fin_edition) if [[ -s $liste ]]; then exec "$ici/tokimy" _stop; fi ;;
     _gardien)
         tail --pid="$2" -f /dev/null
         sleep 1

@@ -8,8 +8,9 @@ Item {
 
     property string wid
     property bool edition: false
+    property bool applique: false // autre écran pendant l'édition : montre ce qui est appliqué, pas le brouillon
     property real echelle: 1
-    readonly property var cfg: Tokimy.widget(wid) ?? ({ type: "", x: 0.5, y: 0.5, taille: 1, opacite: 1, police: "", couleur: "auto", ombre: true, profondeur: false, contenu: "", intervalle: 30 })
+    readonly property var cfg: (applique ? Tokimy.appliques.find(w => w.id === wid) : Tokimy.widget(wid)) ?? ({ type: "", x: 0.5, y: 0.5, taille: 1, opacite: 1, police: "", couleur: "auto", ombre: true, profondeur: false, contenu: "", intervalle: 30 })
     readonly property bool interactif: cfg.type === "musique" || contenu.item?.interactif === true
     readonly property Region region: Region { item: hote }
     readonly property bool glisse: souris.drag_
@@ -22,12 +23,13 @@ Item {
     readonly property real clarteFond: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height)
     signal saisi
 
-    function placer(): void {
+    function conseil(): var {
         const W = parent.width, H = parent.height;
         const autres = Array.from(parent.children).filter(c => c.wid !== undefined && c !== hote)
             .map(c => ({ x: c.x / W, y: c.y / H, w: c.width / W, h: c.height / H }));
-        Tokimy.regler(wid, Tokimy.bonnePlace(width / W, height / H, W / H, autres));
+        return Tokimy.bonnePlace(width / W, height / H, W / H, autres);
     }
+    function placer(): void { Tokimy.regler(wid, conseil()); }
     Connections {
         target: Tokimy
         enabled: Tokimy.premiereFois && hote.cfg.profondeur
@@ -35,7 +37,7 @@ Item {
             if (!Tokimy.decoupe)
                 return;
             Tokimy.premiereFois = false;
-            hote.placer();
+            Tokimy.placerDepart(hote.wid, hote.conseil());
         }
     }
 

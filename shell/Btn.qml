@@ -5,7 +5,11 @@ Rectangle {
     property string texte
     property string icone: ""
     property bool actif: false
+    property bool confirmer: false // demande un deuxième clic avant d'agir
+    property bool attente: false
     signal clic
+
+    Timer { interval: 4000; running: b.attente; onTriggered: b.attente = false }
 
     implicitWidth: ligne.width + 24
     implicitHeight: 36
@@ -17,8 +21,8 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 7
         Icone { visible: b.icone !== ""; text: b.icone; font.pixelSize: 20; color: b.actif ? "#17181c" : "#f2f2f5"; anchors.verticalCenter: parent.verticalCenter }
-        Txt { visible: b.texte !== ""; text: b.texte; font { family: "Rubik"; pixelSize: 14 }
+        Txt { visible: b.texte !== ""; text: b.attente ? Tokimy.tr("Confirmer ?", "Confirm?") : b.texte; font { family: "Rubik"; pixelSize: 14 }
             color: b.actif ? "#17181c" : "#f2f2f5"; anchors.verticalCenter: parent.verticalCenter }
     }
-    MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clic() }
+    MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (b.confirmer && !b.attente) { b.attente = true; return; } b.attente = false; b.clic(); } }
 }

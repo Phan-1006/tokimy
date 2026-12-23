@@ -12,7 +12,7 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 - 6 widgets : météo, système, musique, agenda, contributions GitHub, sorties anime
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
-- aperçu du résultat en un clic
+- brouillon : le bureau ne change que si vous cliquez sur « Appliquer »
 - couleurs tirées du fond d'écran, qui changent avec lui et restent lisibles selon ce qu'il y a derrière
 - galerie de thèmes en ligne, montrés sur votre propre fond d'écran
 - thèmes en un seul fichier `.tokimy`
@@ -119,8 +119,10 @@ Si vous avez déjà des widgets Quickshell, Tokimy peut les fermer pendant qu'il
 | Suppr | supprimer |
 | Ctrl + P | aperçu sans l'éditeur, clic ou Échap pour revenir |
 | Ctrl + Z | annuler |
-| Échap | terminer (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
-| Ctrl + Q | fermer Tokimy |
+| Échap | fermer l'éditeur (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
+| Ctrl + Q | quitter Tokimy |
+
+Tout ce que vous faites dans l'éditeur est un brouillon. **Appliquer** le met sur le bureau. Si vous fermez sans appliquer, Tokimy demande quoi faire : appliquer, ne pas appliquer ou continuer. C'est pareil quand vous modifiez un widget déjà installé.
 
 ## Couleurs
 
@@ -137,7 +139,7 @@ Testé seulement avec Caelestia pour l'instant.
 
 ![La galerie de thèmes](captures/galerie.jpg)
 
-L'onglet Thèmes ouvre la **galerie** : chaque thème y est montré sur votre fond d'écran. Appliquez, et Ctrl + Z si vous changez d'avis. Si le sujet de votre photo cachait un widget, l'effet de profondeur est retiré pour lui.
+L'onglet Thèmes ouvre la **galerie** : chaque thème y est montré sur votre fond d'écran. **Essayer** le met dans le brouillon, Ctrl + Z l'enlève. Si le sujet de votre photo cachait un widget, l'effet de profondeur est retiré pour lui.
 
 Pour partager le vôtre : *Mes thèmes*, enregistrez, puis **Partager**. GitHub s'ouvre avec le thème déjà rempli. Voir [galerie/](galerie/README.md).
 

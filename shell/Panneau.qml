@@ -37,7 +37,7 @@ Rectangle {
             spacing: 8
             Btn { icone: p.aGauche ? "chevron_right" : "chevron_left"; onClic: p.aGauche = !p.aGauche }
             Btn { icone: "undo"; enabled: Tokimy.historique.length > 0; onClic: Tokimy.annuler() }
-            Btn { texte: Tokimy.tr("Terminer", "Done"); actif: true; onClic: Tokimy.basculerEdition() }
+            Btn { texte: Tokimy.modifie ? Tokimy.tr("Appliquer", "Apply") : Tokimy.tr("Fermer", "Close"); actif: true; onClic: Tokimy.modifie ? Tokimy.appliquerBrouillon() : Tokimy.basculerEdition() }
         }
     }
     Row {
@@ -367,9 +367,9 @@ Rectangle {
                                 width: parent.width
                                 spacing: 8
                                 Btn { visible: !ex.modelData.retire; actif: true; icone: "open_with"; texte: Tokimy.tr("Modifier", "Edit"); onClic: Tokimy.modifierExistant(ex.modelData.nom) }
-                                Btn { visible: !ex.modelData.retire; icone: "delete"; texte: Tokimy.tr("Supprimer", "Remove"); onClic: Tokimy.agirExistant("retirer", ex.modelData.nom) }
+                                Btn { visible: !ex.modelData.retire; confirmer: true; icone: "delete"; texte: Tokimy.tr("Supprimer", "Remove"); onClic: Tokimy.agirExistant("retirer", ex.modelData.nom) }
                                 Btn { visible: ex.modelData.retire; actif: true; icone: "undo"; texte: Tokimy.tr("Remettre", "Restore"); onClic: Tokimy.agirExistant("remettre", ex.modelData.nom) }
-                                Btn { visible: ex.modelData.retouche && !ex.modelData.retire; icone: "history"; texte: Tokimy.tr("Comme à l'origine", "Reset"); onClic: Tokimy.agirExistant("origine", ex.modelData.nom) }
+                                Btn { visible: ex.modelData.retouche && !ex.modelData.retire; confirmer: true; icone: "history"; texte: Tokimy.tr("Comme à l'origine", "Reset"); onClic: Tokimy.agirExistant("origine", ex.modelData.nom) }
                             }
                         }
                     }
@@ -412,8 +412,8 @@ Rectangle {
                                 Txt { width: parent.width; elide: Text.ElideRight; text: carte.modelData.nom; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
                                 Txt { visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: carte.modelData.auteur ? Tokimy.tr("par ", "by ") + carte.modelData.auteur : ""; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 12 } }
                             }
-                            Btn { id: prendre; anchors { right: parent.right; rightMargin: 9; bottom: parent.bottom; bottomMargin: 9 }
-                                texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.poser(carte.modelData.nom, mini.adaptes()) }
+                            Btn { id: prendre;  anchors { right: parent.right; rightMargin: 9; bottom: parent.bottom; bottomMargin: 9 }
+                                texte: Tokimy.tr("Essayer", "Try"); onClic: Tokimy.poser(carte.modelData.nom, mini.adaptes()) }
                         }
                     }
                     Btn { icone: "refresh"; texte: Tokimy.tr("Actualiser", "Refresh"); enabled: Tokimy.etatGalerie !== "cours"; onClic: Tokimy.listerGalerie() }
@@ -429,7 +429,7 @@ Rectangle {
                 Btn { icone: "save"; texte: Tokimy.tr("Enregistrer", "Save"); enabled: nomTheme.texte.trim() !== ""; onClic: Tokimy.exporter(nomTheme.texte) }
                 Note { text: Tokimy.tr("Le fichier contient les widgets, leur style et vos textes. Jamais votre ville, votre fond d'écran, vos images, vos commandes ni vos widgets personnels.", "The file holds the widgets, their style and your texts. Never your city, wallpaper, images, commands or custom widgets.") }
 
-                Titre { text: Tokimy.tr("Appliquer un thème", "Apply a theme") }
+                Titre { text: Tokimy.tr("Essayer un thème", "Try a theme") }
                 Note { visible: Tokimy.themes.length === 0; text: Tokimy.tr("Aucun thème enregistré.", "No saved themes.") }
                 Repeater {
                     model: Tokimy.themes
@@ -450,7 +450,7 @@ Rectangle {
                             anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
                             spacing: 8
                             Btn { visible: theme.modelData.fichier.startsWith(Tokimy.mesThemes + "/"); icone: "share"; texte: Tokimy.tr("Partager", "Share"); onClic: Tokimy.partager(theme.modelData.fichier) }
-                            Btn { texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.importer(theme.modelData.fichier) }
+                            Btn { texte: Tokimy.tr("Essayer", "Try"); onClic: Tokimy.importer(theme.modelData.fichier) }
                         }
                     }
                 }
@@ -556,12 +556,13 @@ Rectangle {
     Item {
         id: pied
         anchors { left: tete.left; right: tete.right; bottom: parent.bottom; bottomMargin: 14 }
-        height: info.height + 46
-        Btn { width: parent.width; icone: "visibility"; texte: Tokimy.tr("Aperçu", "Preview"); onClic: Tokimy.apercu = true }
+        height: info.height + 46 + (avis.visible ? avis.height + 10 : 0)
+        Note { id: avis; visible: Tokimy.modifie; color: "#ffd9a0"; text: Tokimy.tr("Brouillon : votre bureau ne change pas tant que vous n'avez pas cliqué sur Appliquer.", "Draft: your desktop stays the same until you click Apply.") }
+        Btn { y: avis.visible ? avis.height + 10 : 0; width: parent.width; icone: "visibility"; texte: Tokimy.tr("Aperçu", "Preview"); onClic: Tokimy.apercu = true }
         Note {
             id: info
             anchors.bottom: parent.bottom
-            text: Tokimy.message || Tokimy.tr("Échap : terminer    Ctrl+Q : fermer Tokimy\nCtrl+P : aperçu    Ctrl+Z : annuler    Flèches : ajuster", "Esc: done    Ctrl+Q: close Tokimy\nCtrl+P: preview    Ctrl+Z: undo    Arrows: nudge")
+            text: Tokimy.message || Tokimy.tr("Échap : fermer    Ctrl+Q : quitter Tokimy\nCtrl+P : aperçu    Ctrl+Z : annuler    Flèches : ajuster", "Esc: close    Ctrl+Q: quit Tokimy\nCtrl+P: preview    Ctrl+Z: undo    Arrows: nudge")
         }
     }
 }

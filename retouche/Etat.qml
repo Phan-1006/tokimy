@@ -35,7 +35,6 @@ Singleton {
         derniereCle = cle;
         derniereDate = t;
         blocs = l;
-        sauvegarde.restart();
     }
     function regler(cle: string, v: var): void {
         const l = Object.assign({}, blocs);
@@ -53,17 +52,30 @@ Singleton {
         blocs = historique[historique.length - 1];
         historique = historique.slice(0, -1);
         derniereCle = "";
-        sauvegarde.restart();
     }
+    // Brouillon : rien n'est gardé sans l'accord de l'utilisateur
+    property string reference: "{}"
+    property bool question: false
+    readonly property bool modifie: edition && JSON.stringify(blocs) !== reference
     function terminer(): void {
-        ecrire();
+        apercu = false;
+        if (modifie) question = true;
+        else fermer();
+    }
+    function repondre(garder: bool): void {
+        if (garder) ecrire();
+        else blocs = JSON.parse(reference);
+        fermer();
+    }
+    function fermer(): void {
+        question = false;
+        historique = [];
         edition = false;
     }
     function ecrire(): void {
-        sauvegarde.stop();
+        reference = JSON.stringify(blocs);
         fichier.setText(JSON.stringify({ version: 1, blocs: blocs }, null, 2) + "\n");
     }
-    Timer { id: sauvegarde; interval: 300; onTriggered: r.ecrire() }
 
     FileView {
         id: fichier
@@ -88,12 +100,13 @@ Singleton {
                 return "aucune";
             r.fond = fond;
             r.historique = [];
+            r.reference = JSON.stringify(r.blocs);
             r.edition = true;
             return "ok";
         }
         function terminer(): void { r.terminer(); }
         function etat(): string {
-            return JSON.stringify({ edition: r.edition, apercu: r.apercu, fenetres: r.fenetres.length, blocs: r.blocs, trouves: r.fenetres[0]?.resume() ?? [] });
+            return JSON.stringify({ edition: r.edition, modifie: r.modifie, question: r.question, apercu: r.apercu, fenetres: r.fenetres.length, blocs: r.blocs, trouves: r.fenetres[0]?.resume() ?? [] });
         }
     }
 }

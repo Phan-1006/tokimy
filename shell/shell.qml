@@ -49,8 +49,8 @@ ShellRoot {
                 focus: true
 
                 // Raccourcis de fenêtre : ils marchent même quand un champ de texte a le focus
-                Shortcut { sequence: "Escape"; enabled: win.edition; onActivated: win.apercu ? Tokimy.apercu = false : Tokimy.basculerEdition() }
-                Shortcut { sequence: "Ctrl+P"; enabled: win.edition; onActivated: Tokimy.apercu = !Tokimy.apercu }
+                Shortcut { sequence: "Escape"; enabled: win.edition; onActivated: { if (Tokimy.question) Tokimy.suite = null; else if (win.apercu) Tokimy.apercu = false; else Tokimy.basculerEdition(); } }
+                Shortcut { sequence: "Ctrl+P"; enabled: win.edition && !Tokimy.question; onActivated: Tokimy.apercu = !Tokimy.apercu }
                 Shortcut { sequence: "Ctrl+Q"; enabled: win.edition; onActivated: Tokimy.quitter() }
 
                 // Un champ qui disparaît (onglet, sélection, éditeur fermé) emporte le focus : on le reprend
@@ -67,7 +67,7 @@ ShellRoot {
                 }
 
                 Keys.onPressed: e => {
-                    if (!win.reglage)
+                    if (!win.reglage || Tokimy.question)
                         return;
                     const w = Tokimy.widget(Tokimy.selection);
                     const pas = (e.modifiers & Qt.ShiftModifier) ? 10 : 1;
@@ -99,11 +99,12 @@ ShellRoot {
                 }
 
                 Repeater {
-                    model: ScriptModel { values: Tokimy.ids }
+                    model: ScriptModel { values: Tokimy.edition && !win.edition ? Tokimy.idsAppliques : Tokimy.ids }
                     Hote {
                         required property string modelData
                         wid: modelData
                         edition: win.reglage
+                        applique: Tokimy.edition && !win.edition
                         echelle: win.echelle
                         onSaisi: scene.forceActiveFocus()
                         Component.onCompleted: win.noter(wid, this)
@@ -157,6 +158,37 @@ ShellRoot {
                             NumberAnimation { from: 0; to: 1; duration: 200 }
                             PauseAnimation { duration: 2000 }
                             NumberAnimation { to: 0; duration: 500 }
+                        }
+                    }
+                }
+
+                // Des changements attendent l'accord de l'utilisateur
+                Rectangle {
+                    z: 20
+                    anchors.fill: parent
+                    visible: win.edition && Tokimy.question
+                    color: "#99000000"
+                    MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: e => e.accepted = true }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: choix.width + 56
+                        height: demande.height + 52
+                        radius: 18
+                        color: "#1f2025"
+                        border { width: 1; color: "#3d3f47" }
+                        Column {
+                            id: demande
+                            anchors.centerIn: parent
+                            spacing: 18
+                            Txt { text: Tokimy.tr("Appliquer vos changements au bureau ?", "Apply your changes to the desktop?"); color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 19; weight: Font.DemiBold } }
+                            Txt { width: choix.width; wrapMode: Text.Wrap; text: Tokimy.tr("Sans votre accord, le bureau reste comme avant.", "Without your approval, the desktop stays as it was."); color: "#a9abb5"; font { family: "Rubik"; pixelSize: 14 } }
+                            Row {
+                                id: choix
+                                spacing: 10
+                                Btn { actif: true; icone: "check"; texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.repondre(true) }
+                                Btn { icone: "close"; texte: Tokimy.tr("Ne pas appliquer", "Don't apply"); onClic: Tokimy.repondre(false) }
+                                Btn { icone: "edit"; texte: Tokimy.tr("Continuer l'édition", "Keep editing"); onClic: Tokimy.suite = null }
+                            }
                         }
                     }
                 }

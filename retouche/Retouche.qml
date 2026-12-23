@@ -186,12 +186,12 @@ Item {
             readonly property var bloc: o.blocs[o.choisi] ?? null
             readonly property var valeurs: { Etat.blocs; return bloc ? Etat.bloc(bloc.cle) : null; }
             function regler(v: var): void { if (bloc) Etat.regler(bloc.cle, v); }
-            function bouger(dx: real, dy: real): void { if (bloc && !Etat.apercu) regler({ x: valeurs.x + dx / o.width, y: valeurs.y + dy / o.height }); }
+            function bouger(dx: real, dy: real): void { if (bloc && !Etat.apercu && !Etat.question) regler({ x: valeurs.x + dx / o.width, y: valeurs.y + dy / o.height }); }
 
-            Shortcut { sequence: "Escape"; onActivated: Etat.apercu ? Etat.apercu = false : Etat.terminer() }
-            Shortcut { sequence: "Ctrl+P"; onActivated: Etat.apercu = !Etat.apercu }
-            Shortcut { sequence: "Ctrl+Z"; onActivated: Etat.annuler() }
-            Shortcut { sequence: "Delete"; onActivated: if (ed.bloc && !Etat.apercu) ed.regler({ cache: !ed.valeurs.cache }) }
+            Shortcut { sequence: "Escape"; onActivated: { if (Etat.question) Etat.question = false; else if (Etat.apercu) Etat.apercu = false; else Etat.terminer(); } }
+            Shortcut { sequence: "Ctrl+P"; onActivated: if (!Etat.question) Etat.apercu = !Etat.apercu }
+            Shortcut { sequence: "Ctrl+Z"; onActivated: if (!Etat.question) Etat.annuler() }
+            Shortcut { sequence: "Delete"; onActivated: if (ed.bloc && !Etat.apercu && !Etat.question) ed.regler({ cache: !ed.valeurs.cache }) }
             Repeater {
                 model: [["Left", -1, 0], ["Right", 1, 0], ["Up", 0, -1], ["Down", 0, 1]]
                 Item {
@@ -276,7 +276,36 @@ Item {
                         Bouton { enabled: ed.bloc !== null; texte: Etat.tr("Comme à l'origine", "Reset"); onClic: Etat.reinitialiser(ed.bloc.cle) }
                         Bouton { enabled: Etat.historique.length > 0; texte: Etat.tr("Annuler", "Undo"); onClic: Etat.annuler() }
                         Bouton { texte: Etat.tr("Aperçu", "Preview"); onClic: Etat.apercu = true }
-                        Bouton { fort: true; texte: Etat.tr("Terminer", "Done"); onClic: Etat.terminer() }
+                        Bouton { fort: true; texte: Etat.modifie ? Etat.tr("Appliquer", "Apply") : Etat.tr("Fermer", "Close"); onClic: Etat.modifie ? Etat.repondre(true) : Etat.terminer() }
+                    }
+                }
+            }
+
+            // Des changements attendent l'accord de l'utilisateur
+            Rectangle {
+                anchors.fill: parent
+                visible: Etat.question
+                color: "#99000000"
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: e => e.accepted = true }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: choix.width + 56
+                    height: demande.height + 52
+                    radius: 18
+                    color: "#1f2025"
+                    border { width: 1; color: "#3d3f47" }
+                    Column {
+                        id: demande
+                        anchors.centerIn: parent
+                        spacing: 18
+                        Text { text: Etat.tr("Appliquer vos changements au bureau ?", "Apply your changes to the desktop?"); color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 19; weight: Font.DemiBold } }
+                        Row {
+                            id: choix
+                            spacing: 10
+                            Bouton { fort: true; texte: Etat.tr("Appliquer", "Apply"); onClic: Etat.repondre(true) }
+                            Bouton { texte: Etat.tr("Ne pas appliquer", "Don't apply"); onClic: Etat.repondre(false) }
+                            Bouton { texte: Etat.tr("Continuer l'édition", "Keep editing"); onClic: Etat.question = false }
+                        }
                     }
                 }
             }
