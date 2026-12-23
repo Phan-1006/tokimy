@@ -18,7 +18,7 @@ le sujet de votre fond d'écran passe devant l'heure.
 
 </div>
 
-Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horloge, ajoutez quelques widgets, et laissez le sujet de votre fond d'écran passer devant, comme sur l'écran de verrouillage d'un téléphone. Tout se règle à la souris, les couleurs suivent le fond d'écran, et l'interface est en français ou en anglais selon `LANG`.
+Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horloge, ajoutez quelques widgets, et laissez le sujet de votre fond d'écran passer devant, comme sur l'écran de verrouillage d'un téléphone. Tout se règle à la souris, les couleurs suivent le thème du shell ou le fond d'écran, et l'interface est en anglais par défaut (le français est à un clic, dans *Réglages*).
 
 ## Fonctions
 
@@ -28,7 +28,7 @@ Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horlog
 - **Effet de profondeur** : un détourage par IA, sur votre ordinateur, place le sujet du fond d'écran devant les widgets choisis
 - **Éditeur à la souris** : position, taille, police, couleur, opacité, ombre, profondeur, avec annulation
 - **Brouillons** : rien ne change sur le bureau sans « Appliquer » ; gardez autant de bureaux que vous voulez
-- **Couleurs tirées du fond d'écran**, ajustées pour rester lisibles selon ce qu'il y a derrière chaque widget
+- **Couleurs du thème du shell** (Caelestia, pywal, wallust) par défaut, ou du fond d'écran, ajustées pour rester lisibles selon ce qu'il y a derrière chaque widget
 - **Galerie de thèmes** montrés sur *votre* fond d'écran, et thèmes en un seul fichier `.tokimy` à partager
 - **Fait bon ménage avec l'existant** : modifiez ou masquez les widgets Quickshell déjà sur votre bureau
 - **Dans le menu des applications, mises à jour depuis l'interface** : plus de terminal après l'installation
@@ -123,7 +123,7 @@ Tout ce que vous faites dans l'éditeur est un **brouillon**. **Appliquer** le m
 
 ### Couleurs et fond d'écran
 
-Tokimy tire jusqu'à cinq teintes du fond d'écran. **Accorder au fond d'écran** les applique à tout le bureau (*Discret*, *Une couleur* ou *Multicolore*), ou choisissez une pastille « Du fond » pour un seul widget. Quand le fond change, les couleurs suivent, chacune éclaircie ou assombrie pour rester lisible.
+Par défaut, les widgets prennent le **thème de couleurs du shell** : celui de Caelestia, ou de pywal/wallust (`~/.cache/wal/colors.json`), et le suivent quand il change. Tokimy tire aussi jusqu'à cinq teintes du fond d'écran. **Accorder au fond d'écran** applique un style à tout le bureau (*Thème Caelestia*, *Discret*, *Une couleur* ou *Multicolore*), ou choisissez une pastille pour un seul widget. Quand le fond change, les couleurs suivent, chacune éclaircie ou assombrie pour rester lisible.
 
 Le fond d'écran est détecté avec Caelestia, awww/swww et hyprpaper. Sinon, indiquez l'image dans *Réglages*.
 

@@ -12,6 +12,7 @@ Singleton {
     readonly property string reglages: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/tokimy/installation.json`
 
     property bool automatique: true // vérifier toutes les 6 h
+    property string langue: "en"    // langue de l'interface : anglais par défaut
     property var maj: null          // { git, version, date, derriere, nouveautes, local, erreur }
     property bool enCours: false
     property string resultat: ""    // après « Mettre à jour » : ok, local, diverge, reseau, pull…
@@ -26,12 +27,24 @@ Singleton {
         path: i.reglages
         printErrors: false
         onLoaded: {
-            try { i.automatique = JSON.parse(text()).automatique !== false; } catch (e) {}
+            try {
+                const p = JSON.parse(text());
+                i.automatique = p.automatique !== false;
+                i.langue = p.langue === "fr" ? "fr" : "en";
+            } catch (e) {}
         }
+    }
+    // Préférences de l'interface, enregistrées tout de suite (hors brouillon)
+    function ecrire(): void {
+        fichier.setText(JSON.stringify({ automatique: automatique, langue: langue }) + "\n");
     }
     function regler(auto: bool): void {
         automatique = auto;
-        fichier.setText(JSON.stringify({ automatique: auto }) + "\n");
+        ecrire();
+    }
+    function choisirLangue(l: string): void {
+        langue = l === "fr" ? "fr" : "en";
+        ecrire();
     }
 
     component Appel: Process {

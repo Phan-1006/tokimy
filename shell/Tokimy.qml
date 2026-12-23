@@ -18,7 +18,7 @@ Singleton {
     readonly property string config: Quickshell.env("TOKIMY_CONFIG") || `${Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"}/tokimy/config.json`
 
     // ---------- Langue ----------
-    readonly property bool francais: (Quickshell.env("LANG") || "").startsWith("fr")
+    readonly property bool francais: Installation.langue === "fr" // anglais par défaut (Réglages)
     readonly property var locale: Qt.locale(francais ? "fr_FR" : "en_US")
     function tr(fr: string, en: string): string { return francais ? fr : en; }
 
@@ -94,7 +94,7 @@ Singleton {
                 x: borne(w.x, 0, 1, 0.5), y: borne(w.y, 0, 1, 0.5),
                 taille: borne(w.taille, 0.3, 4, 1), opacite: borne(w.opacite, 0.1, 1, 1),
                 police: typeof w.police === "string" ? w.police : "",
-                couleur: /^(auto|accent|fond[1-5]|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
+                couleur: /^(auto|accent|fond[1-5]|shell[1-3]|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
                 ombre: w.ombre !== false, profondeur: w.profondeur === true,
                 contenu: contenuValide(w), intervalle: Math.round(borne(w.intervalle, 1, 86400, 30))
             };
@@ -103,9 +103,9 @@ Singleton {
 
     function depart(): var {
         return normaliser([
-            { id: "w1", type: "verrou", x: 0.5, y: 0.2, profondeur: true },
-            { id: "w2", type: "meteo", x: 0.13, y: 0.15 },
-            { id: "w3", type: "systeme", x: 0.88, y: 0.15 }
+            { id: "w1", type: "verrou", x: 0.5, y: 0.2, profondeur: true, couleur: "shell1" },
+            { id: "w2", type: "meteo", x: 0.13, y: 0.15, couleur: "shell1" },
+            { id: "w3", type: "systeme", x: 0.88, y: 0.15, couleur: "shell1" }
         ]);
     }
 
@@ -220,7 +220,8 @@ Singleton {
             return;
         const id = `n${Date.now()}`;
         const decalage = widgets.length % 5 * 0.03;
-        appliquer(widgets.concat(normaliser([{ id: id, type: type, contenu: contenu || m.exemple || "", x: 0.42 + decalage, y: 0.42 + decalage }])), "");
+        // par défaut, la couleur principale du thème du shell (ou « auto » s'il n'y en a pas)
+        appliquer(widgets.concat(normaliser([{ id: id, type: type, contenu: contenu || m.exemple || "", x: 0.42 + decalage, y: 0.42 + decalage, couleur: "shell1" }])), "");
         selection = id;
     }
     function supprimer(id: string): void {
@@ -649,13 +650,35 @@ Singleton {
     property color accentCaelestia: "transparent"
     readonly property color accent: accentCaelestia.a > 0 && !fondManuel ? accentCaelestia : accentFond
 
+    // Thème de couleurs du shell : Caelestia, sinon pywal ou wallust (~/.cache/wal/colors.json)
+    property var shellCaelestia: []
+    property var shellWal: []
+    readonly property var shellPalette: shellCaelestia.length ? shellCaelestia : shellWal
+    readonly property string shellNom: shellCaelestia.length ? "Caelestia" : shellWal.length ? "pywal" : ""
+
     FileView {
         path: `${Quickshell.env("XDG_STATE_HOME") || r.home + "/.local/state"}/caelestia/scheme.json`
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            try { r.accentCaelestia = `#${JSON.parse(text()).colours.primary}`; } catch (e) {}
+            try {
+                const c = JSON.parse(text()).colours;
+                r.accentCaelestia = `#${c.primary}`;
+                r.shellCaelestia = [c.primary, c.secondary, c.tertiary].filter(h => /^[0-9a-fA-F]{6}$/.test(h)).map(h => `#${h}`);
+            } catch (e) {}
+        }
+    }
+    FileView {
+        path: `${Quickshell.env("XDG_CACHE_HOME") || r.home + "/.cache"}/wal/colors.json`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const c = JSON.parse(text()).colors;
+                r.shellWal = [c.color4, c.color5, c.color6].filter(h => /^#[0-9a-fA-F]{6}$/.test(h));
+            } catch (e) {}
         }
     }
 
@@ -684,13 +707,14 @@ Singleton {
         if (choix === "noir") return "#101014";
         if (choix === "accent") return lisible(accent, clarteFond);
         if (choix.startsWith("fond")) return lisible(palette[(Number(choix[4]) - 1) % palette.length], clarteFond);
+        if (choix.startsWith("shell")) return shellPalette.length ? lisible(shellPalette[(Number(choix[5]) - 1) % shellPalette.length], clarteFond) : couleur("auto", clarteFond);
         if (choix.startsWith("#")) return choix;
         return nuance(accent, 0.55, clarteFond > 0.55 ? 0.14 : 0.92);
     }
 
     // Accorde tous les widgets au fond d'écran en une fois
     function couleurStyle(style: string, w: var, i: int): string {
-        return style === "multi" ? `fond${i % 5 + 1}` : style === "vif" ? "fond1" : "auto";
+        return style === "multi" ? `fond${i % 5 + 1}` : style === "vif" ? "fond1" : style === "shell" ? "shell1" : "auto";
     }
     function accorder(style: string): void {
         appliquer(widgets.map((w, i) => Object.assign({}, w, { couleur: couleurStyle(style, w, i) })), "");

@@ -18,7 +18,7 @@ the subject of your wallpaper passes in front of the time.
 
 </div>
 
-Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a few widgets, and let your wallpaper's subject stand in front of them, like on a phone lock screen. Everything is set up with the mouse, colors follow your wallpaper, and the interface speaks English or French depending on `LANG`.
+Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a few widgets, and let your wallpaper's subject stand in front of them, like on a phone lock screen. Everything is set up with the mouse, colors follow your shell's theme or your wallpaper, and the interface is in English (French is one click away in *Settings*).
 
 ## Features
 
@@ -28,7 +28,7 @@ Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a 
 - **Depth effect**: a local AI cutout puts your wallpaper's subject in front of the widgets you choose
 - **Mouse editor**: position, size, font, color, opacity, shadow, depth, with undo
 - **Drafts**: nothing touches your desktop until you click *Apply*; keep as many layouts as you like
-- **Colors from your wallpaper**, adjusted to stay readable over whatever is behind each widget
+- **Colors from your shell's theme** (Caelestia, pywal, wallust) by default, or from your wallpaper, adjusted to stay readable over whatever is behind each widget
 - **Theme gallery** previewed on *your* wallpaper, and one-file `.tokimy` themes to share
 - **Plays well with what you have**: edit or hide the Quickshell widgets already on your desktop
 - **App menu entry and in-app updates**: no terminal needed after installing
@@ -125,7 +125,7 @@ Everything you do in the editor is a **draft**. *Apply* puts it on your desktop.
 
 ### Colors and wallpaper
 
-Tokimy picks up to five colors from your wallpaper. *Match the wallpaper* applies them to the whole desktop (*Subtle*, *One color* or *Multicolor*), or pick a *Wallpaper* swatch for a single widget. When the wallpaper changes, the colors follow, each one lightened or darkened to stay readable.
+By default, widgets use your **shell's color theme**: Caelestia's scheme, or pywal/wallust (`~/.cache/wal/colors.json`), and they follow it when it changes. Tokimy also picks up to five colors from your wallpaper. *Match the wallpaper* applies a style to the whole desktop (*Caelestia theme*, *Subtle*, *One color* or *Multicolor*), or pick a swatch for a single widget. When the wallpaper changes, the colors follow, each one lightened or darkened to stay readable.
 
 The wallpaper is detected with Caelestia, awww/swww and hyprpaper. Otherwise, set it in *Settings*.
 
