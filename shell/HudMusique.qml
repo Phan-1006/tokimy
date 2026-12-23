@@ -10,10 +10,10 @@ Item {
     property color teinte: "white"
     property string police: "Rubik"
     property bool ombreLignes: false // ombre dessinée ici, celle du HUD
+    property var teinteLigne: null // couleurs selon le fond derrière chaque morceau, données par Hote.qml
+    property var ajusterLigne: null
     readonly property bool interactif: true // boutons cliquables sur le bureau
 
-    readonly property color texte: Tokimy.texteHud(teinte, false)
-    readonly property color texte2: Tokimy.texteHud(teinte, true)
     readonly property var l: Tokimy.lecteur
     readonly property bool joue: l?.isPlaying ?? false
     readonly property string titre: {
@@ -27,7 +27,9 @@ Item {
     }
 
     // Paroles : cinq lignes autour de celle qui est chantée
-    property bool avecParoles: true
+    // seulement si l'utilisateur les a activées : le titre et l'artiste partent alors vers LRCLIB
+    property string contenu: ""
+    readonly property bool avecParoles: contenu === "paroles" && !Tokimy.parolesCachees
     readonly property var p: Tokimy.paroles
     readonly property int i: Tokimy.ligneParole
     function ligne(k: int): string { return k >= 0 && k < p.length ? p[k][1] : ""; }
@@ -53,22 +55,21 @@ Item {
         y: w.haut - 12 * w.u - height
         width: 235 * w.u
         spacing: 7 * w.u
-        layer.enabled: w.ombreLignes
-        layer.effect: OmbreHud { teinte: w.teinte }
 
-        component Ligne: Txt {
+        component Ligne: HudTexte {
+            hote: w
             width: paroles.width
             visible: text !== ""
-            color: w.texte
+            role: "texte"
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
-        Ligne { text: w.ligne(w.i - 2); opacity: 0.25; font { family: w.police; pixelSize: 13 * w.u } }
-        Ligne { text: w.ligne(w.i - 1); opacity: 0.5; font { family: w.police; pixelSize: 15 * w.u } }
+        Ligne { text: w.ligne(w.i - 2); opacity: 0.25; font { pixelSize: 13 * w.u } }
+        Ligne { text: w.ligne(w.i - 1); opacity: 0.5; font { pixelSize: 15 * w.u } }
         Ligne {
             id: chantee
             text: w.ligne(w.i) || "·  ·  ·"
-            color: w.teinte
-            font { family: w.police; pixelSize: 19 * w.u; weight: Font.Bold }
+            role: "teinte"
+            font { pixelSize: 19 * w.u; weight: Font.Bold }
             Behavior on text {
                 SequentialAnimation {
                     NumberAnimation { target: chantee; property: "opacity"; to: 0; duration: 90 }
@@ -77,18 +78,16 @@ Item {
                 }
             }
         }
-        Ligne { text: w.ligne(w.i + 1); opacity: 0.5; font { family: w.police; pixelSize: 15 * w.u } }
-        Ligne { text: w.ligne(w.i + 2); opacity: 0.25; font { family: w.police; pixelSize: 13 * w.u } }
+        Ligne { text: w.ligne(w.i + 1); opacity: 0.5; font { pixelSize: 15 * w.u } }
+        Ligne { text: w.ligne(w.i + 2); opacity: 0.25; font { pixelSize: 13 * w.u } }
     }
 
     Column {
         id: lecteur
         y: w.haut
         width: w.width
-        layer.enabled: w.ombreLignes
-        layer.effect: OmbreHud { teinte: w.teinte }
 
-        HudTitre { id: entete; width: w.width; u: w.u; texte: Tokimy.tr("En lecture", "Now playing"); teinte: w.teinte; police: w.police; ombre: w.ombreLignes }
+        HudTitre { id: entete; hote: w; texte: Tokimy.tr("En lecture", "Now playing") }
 
         Row {
             spacing: 14 * w.u
@@ -120,37 +119,45 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: w.width - 64 * w.u - 28 * w.u - (bongo.visible ? 74 * w.u : 0)
                 spacing: 4 * w.u
-                Txt {
+                HudTexte {
+                    hote: w
                     width: parent.width
                     text: w.titre || Tokimy.tr("Aucune lecture", "Nothing playing")
-                    color: w.texte
+                    role: "texte"
                     elide: Text.ElideRight
-                    font { family: w.police; pixelSize: 18 * w.u; weight: Font.Bold }
+                    font { pixelSize: 18 * w.u; weight: Font.Bold }
                 }
-                Txt {
+                HudTexte {
+                    hote: w
                     width: parent.width
                     text: w.detail
-                    color: w.texte2
+                    role: "texte2"
                     elide: Text.ElideRight
-                    font { family: w.police; pixelSize: 13 * w.u }
+                    font { pixelSize: 13 * w.u }
                 }
                 Item { width: 1; height: 2 * w.u }
                 Rectangle {
+                    id: jauge
+                    readonly property HudEncre encre: HudEncre { hote: w; morceau: jauge }
                     width: parent.width
                     height: 4 * w.u
                     radius: height / 2
-                    color: Qt.rgba(w.texte.r, w.texte.g, w.texte.b, 0.18)
+                    color: Qt.rgba(encre.texte.r, encre.texte.g, encre.texte.b, 0.18)
                     Rectangle {
                         width: parent.width * Tokimy.progression
                         height: parent.height
                         radius: parent.radius
-                        color: w.teinte
+                        color: jauge.encre.teinte
                         Behavior on width { NumberAnimation { duration: 250 } }
                     }
                 }
                 Item { width: 1; height: 4 * w.u }
                 Row {
+                    id: commandes
+                    readonly property HudEncre encre: HudEncre { hote: w; morceau: commandes }
                     spacing: 14 * w.u
+                    layer.enabled: w.ombreLignes
+                    layer.effect: OmbreHud { teinte: commandes.encre.teinte }
                     component Bouton: MouseArea {
                         property alias icone: symbole.text
                         property alias couleur: symbole.color
@@ -161,13 +168,13 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         opacity: enabled ? (containsMouse ? 1 : repos) : 0.35
-                        Icone { id: symbole; anchors.centerIn: parent; color: w.texte; font.pixelSize: 20 * w.u }
+                        Icone { id: symbole; anchors.centerIn: parent; color: commandes.encre.texte; font.pixelSize: 20 * w.u }
                     }
                     Bouton { icone: "skip_previous"; enabled: w.l?.canGoPrevious ?? false; onClicked: w.l.previous() }
                     Bouton {
                         width: 26 * w.u
                         icone: w.joue ? "pause" : "play_arrow"
-                        couleur: w.teinte
+                        couleur: commandes.encre.teinte
                         taille: 24 * w.u
                         repos: 0.92
                         enabled: w.l?.canTogglePlaying ?? false
@@ -175,10 +182,11 @@ Item {
                     }
                     Bouton { icone: "skip_next"; enabled: w.l?.canGoNext ?? false; onClicked: w.l.next() }
                     Bouton {
+                        visible: w.contenu === "paroles"
                         icone: "lyrics"
-                        couleur: w.avecParoles ? w.teinte : w.texte2
+                        couleur: w.avecParoles ? commandes.encre.teinte : commandes.encre.texte2
                         opacity: w.avecParoles ? 1 : 0.45
-                        onClicked: w.avecParoles = !w.avecParoles
+                        onClicked: Tokimy.parolesCachees = !Tokimy.parolesCachees
                     }
                 }
             }

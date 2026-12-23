@@ -7,11 +7,11 @@ Column {
     property color teinte: "white"
     property string police: "Rubik"
     property bool ombreLignes: false // ombre dessinée ici, celle du HUD
+    property var teinteLigne: null // couleurs selon le fond derrière chaque morceau, données par Hote.qml
+    property var ajusterLigne: null
 
     readonly property var m: Tokimy.hudMeteo
     readonly property bool ok: m !== null && !m.erreur
-    readonly property color texte: Tokimy.texteHud(teinte, false)
-    readonly property color texte2: Tokimy.texteHud(teinte, true)
     readonly property string gif: CaelestiaHud.etat.gif ?? ""
     readonly property var jours: Tokimy.francais ? ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -22,37 +22,38 @@ Column {
     function valeur(v: var): string { return ok ? String(v) : "--"; }
 
     width: 380 * u
-    layer.enabled: ombreLignes
-    layer.effect: OmbreHud { teinte: w.teinte }
 
-    HudTitre { width: w.width; u: w.u; texte: Tokimy.tr("Météo", "Weather"); teinte: w.teinte; police: w.police; ombre: w.ombreLignes }
+    HudTitre { hote: w; texte: Tokimy.tr("Météo", "Weather") }
 
     Row {
         spacing: 14 * w.u
-        Txt {
+        HudTexte {
+            hote: w
             id: temperature
             anchors.verticalCenter: parent.verticalCenter
             text: `${w.valeur(w.m?.temp)}°`
-            color: w.teinte
-            font { family: w.police; pixelSize: 76 * w.u; weight: Font.Bold }
+            role: "teinte"
+            font { pixelSize: 76 * w.u; weight: Font.Bold }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: w.width - temperature.width - 14 * w.u - (anime.visible ? anime.width + 14 * w.u : 0)
             spacing: 4 * w.u
-            Txt {
+            HudTexte {
+                hote: w
                 width: parent.width
                 text: w.ok ? w.m.description : w.m?.erreur ? Tokimy.tr("Météo injoignable", "Weather unavailable") : Tokimy.tr("Chargement...", "Loading...")
-                color: w.texte
+                role: "texte"
                 elide: Text.ElideRight
-                font { family: w.police; pixelSize: 19 * w.u }
+                font { pixelSize: 19 * w.u }
             }
-            Txt {
+            HudTexte {
+                hote: w
                 width: parent.width
                 text: Tokimy.tr(`Ressenti ${w.valeur(w.m?.ressenti)}° · Humidité ${w.valeur(w.m?.humidite)} %`, `Feels like ${w.valeur(w.m?.ressenti)}° · Humidity ${w.valeur(w.m?.humidite)}%`)
-                color: w.texte2
+                role: "texte2"
                 elide: Text.ElideRight
-                font { family: w.police; pixelSize: 14 * w.u }
+                font { pixelSize: 14 * w.u }
             }
         }
         AnimatedImage {
@@ -79,15 +80,17 @@ Column {
                 id: prevision
                 required property var modelData
                 spacing: 4 * w.u
-                Txt {
+                HudTexte {
+                    hote: w
                     text: prevision.modelData.date ? w.jour(prevision.modelData.date) : "--"
-                    color: w.texte2
-                    font { family: w.police; pixelSize: 13 * w.u }
+                    role: "texte2"
+                    font { pixelSize: 13 * w.u }
                 }
-                Txt {
+                HudTexte {
+                    hote: w
                     text: prevision.modelData.max !== undefined ? `${prevision.modelData.max}°` : "--°"
-                    color: w.texte
-                    font { family: w.police; pixelSize: 16 * w.u; weight: Font.Bold }
+                    role: "texte"
+                    font { pixelSize: 16 * w.u; weight: Font.Bold }
                 }
             }
         }

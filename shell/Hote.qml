@@ -22,7 +22,12 @@ Item {
     // Point du widget posé en (x, y) : le centre, ou un bord ou un coin pour qu'il grandisse dans l'autre sens
     readonly property real ax: /gauche/.test(cfg.ancre ?? "") ? 0 : /droite/.test(cfg.ancre ?? "") ? 1 : 0.5
     readonly property real ay: /haut/.test(cfg.ancre ?? "") ? 0 : /bas/.test(cfg.ancre ?? "") ? 1 : 0.5
-    readonly property real clarteFond: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height)
+    readonly property real clarteFond: clarteIci(0, height, 0, width)
+    // luminosité derrière un morceau du widget (en pixels) ; x et l facultatifs : toute la largeur
+    function clarteIci(y: real, h: real, x: var, l: var): real {
+        const W = parent.width, H = parent.height;
+        return Tokimy.clarteVue(applique ? Tokimy.appliques : Tokimy.widgets, (hote.x + (x ?? 0)) / W, (hote.y + y) / H, (l ?? width) / W, h / H, W / H);
+    }
     signal saisi
 
     function conseil(): var {
@@ -69,9 +74,9 @@ Item {
             lier("u", () => hote.echelle * hote.cfg.taille);
             lier("teinte", () => contenu.teinte);
             // listes tout en hauteur : une couleur par ligne, selon le fond derrière elle (y et h dans le widget)
-            lier("teinteLigne", () => (y, h) => Tokimy.couleur(hote.cfg.couleur, Tokimy.clarte(hote.x / hote.parent.width, (hote.y + y) / hote.parent.height, hote.width / hote.parent.width, h / hote.parent.height, hote.parent.width / hote.parent.height)));
+            lier("teinteLigne", () => (y, h, x, l) => Tokimy.couleur(hote.cfg.couleur, hote.clarteIci(y, h, x, l)));
             // couleurs écrites dans un conky ; avec Blanc, Noir ou une couleur précise, elles restent telles quelles
-            lier("ajusterLigne", () => (c, y, h) => /^(blanc|noir|#)/.test(hote.cfg.couleur) ? c : Tokimy.ajuster(c, Tokimy.clarte(hote.x / hote.parent.width, (hote.y + y) / hote.parent.height, hote.width / hote.parent.width, h / hote.parent.height, hote.parent.width / hote.parent.height)));
+            lier("ajusterLigne", () => (c, y, h, x, l) => /^(blanc|noir|#)/.test(hote.cfg.couleur) ? c : Tokimy.ajuster(c, hote.clarteIci(y, h, x, l)));
             lier("ombreLignes", () => hote.cfg.ombre);
             lier("police", () => hote.cfg.police || "Rubik");
             lier("intervalle", () => hote.cfg.intervalle);

@@ -8,15 +8,13 @@ Column {
     property color teinte: "white"
     property string police: "Rubik"
     property bool ombreLignes: false // ombre dessinée ici, celle du HUD
+    property var teinteLigne: null // couleurs selon le fond derrière chaque morceau, données par Hote.qml
+    property var ajusterLigne: null
 
     readonly property string fichier: `${Tokimy.home}/.config/desktop-agenda.txt`
-    readonly property color texte: Tokimy.texteHud(teinte, false)
-    readonly property color texte2: Tokimy.texteHud(teinte, true)
     property var lignes: []
 
     width: 430 * u
-    layer.enabled: ombreLignes
-    layer.effect: OmbreHud { teinte: w.teinte }
 
     FileView {
         path: w.fichier
@@ -28,7 +26,7 @@ Column {
         onLoadFailed: w.lignes = []
     }
 
-    HudTitre { width: w.width; u: w.u; texte: "Agenda"; teinte: w.teinte; police: w.police; ombre: w.ombreLignes }
+    HudTitre { hote: w; texte: "Agenda" }
 
     Column {
         width: w.width
@@ -40,40 +38,44 @@ Column {
                 id: ligne
                 required property var modelData
                 spacing: 16 * w.u
-                Txt {
+                HudTexte {
+                    hote: w
                     id: heure
                     text: ligne.modelData.heure
-                    color: w.teinte
-                    font { family: w.police; pixelSize: 16 * w.u; weight: Font.Bold }
+                    role: "teinte"
+                    font { pixelSize: 16 * w.u; weight: Font.Bold }
                 }
                 Column {
                     width: w.width - heure.width - 16 * w.u
                     spacing: 2 * w.u
-                    Txt {
+                    HudTexte {
+                        hote: w
                         width: parent.width
                         text: ligne.modelData.titre
-                        color: w.texte
+                        role: "texte"
                         elide: Text.ElideRight
-                        font { family: w.police; pixelSize: 16 * w.u }
+                        font { pixelSize: 16 * w.u }
                     }
-                    Txt {
+                    HudTexte {
+                        hote: w
                         visible: ligne.modelData.detail.length > 0
                         width: parent.width
                         text: ligne.modelData.detail
-                        color: w.texte2
+                        role: "texte2"
                         elide: Text.ElideRight
-                        font { family: w.police; pixelSize: 13 * w.u }
+                        font { pixelSize: 13 * w.u }
                     }
                 }
             }
         }
-        Txt {
+        HudTexte {
+            hote: w
             visible: w.lignes.length === 0
             width: w.width
             wrapMode: Text.Wrap
             text: Tokimy.tr("Rien de prévu. « 14:00 | Titre | Détail » par ligne dans ~/.config/desktop-agenda.txt", "Nothing planned. “14:00 | Title | Details” per line in ~/.config/desktop-agenda.txt")
-            color: w.texte2
-            font { family: w.police; pixelSize: 14 * w.u }
+            role: "texte2"
+            font { pixelSize: 14 * w.u }
         }
     }
 }

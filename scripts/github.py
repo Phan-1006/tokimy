@@ -98,16 +98,19 @@ query {
     login
     followers { totalCount }
     repositories(first: 100, ownerAffiliations: OWNER) { totalCount nodes { stargazerCount } }
-    recentRepos: repositories(first: 5, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
-      nodes { name defaultBranchRef { target { ... on Commit { history(first: 2) { nodes { messageHeadline committedDate } } } } } }
-    }
-    pullRequests(first: 4, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { title updatedAt repository { name } } }
-    issues(first: 4, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { title updatedAt repository { name } } }
+    recents: repositories(first: 5, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { ...depot } }
+    recentsPublics: repositories(first: 5, privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { ...depot } }
+    pullRequests(first: 10, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { title updatedAt repository { name isPrivate } } }
+    issues(first: 10, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { title updatedAt repository { name isPrivate } } }
     contributionsCollection {
       totalCommitContributions totalPullRequestContributions totalIssueContributions
       contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } }
     }
   }
+}
+fragment depot on Repository {
+  name isPrivate
+  defaultBranchRef { target { ... on Commit { history(first: 2) { nodes { messageHeadline committedDate } } } } }
 }
 """
 NIVEAUX = {"FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
@@ -120,17 +123,22 @@ def par_gh():
     semaines = [[{"d": j["date"], "n": j["contributionCount"], "niveau": NIVEAUX.get(j["contributionLevel"], 0)}
                  for j in s["contributionDays"]] for s in cc["contributionCalendar"]["weeks"]]
     serie, record = series([j for s in semaines for j in s])
-    activite = [{"depot": d["name"], "titre": c["messageHeadline"], "date": c["committedDate"]}
-                for d in v["recentRepos"]["nodes"]
-                for c in (((d.get("defaultBranchRef") or {}).get("target") or {}).get("history") or {}).get("nodes", [])]
-    activite += [{"depot": x["repository"]["name"], "titre": x["title"], "date": x["updatedAt"]}
-                 for x in v["pullRequests"]["nodes"] + v["issues"]["nodes"]]
+    def activite(depots, prives):
+        l = [{"depot": d["name"], "titre": c["messageHeadline"], "date": c["committedDate"]}
+             for d in depots if prives or not d["isPrivate"]
+             for c in (((d.get("defaultBranchRef") or {}).get("target") or {}).get("history") or {}).get("nodes", [])]
+        l += [{"depot": x["repository"]["name"], "titre": x["title"], "date": x["updatedAt"]}
+              for x in v["pullRequests"]["nodes"] + v["issues"]["nodes"] if prives or not x["repository"]["isPrivate"]]
+        return sorted(l, key=lambda a: a["date"], reverse=True)[:5]
+
     return {"source": "gh", "login": v["login"], "repos": v["repositories"]["totalCount"],
             "etoiles": sum(n["stargazerCount"] for n in v["repositories"]["nodes"]),
             "abonnes": v["followers"]["totalCount"], "total": cc["contributionCalendar"]["totalContributions"],
             "commits": cc["totalCommitContributions"], "prs": cc["totalPullRequestContributions"],
             "issues": cc["totalIssueContributions"], "serie": serie, "record": record,
-            "semaines": semaines[-16:], "activite": sorted(activite, key=lambda a: a["date"], reverse=True)[:5]}
+            "semaines": semaines[-16:],
+            # les projets privés à part : montrés seulement si l'utilisateur le demande
+            "activite": activite(v["recentsPublics"]["nodes"], False), "activite_privee": activite(v["recents"]["nodes"], True)}
 
 
 def api(chemin):
@@ -169,7 +177,8 @@ def par_public(utilisateur):
 
 def activite(utilisateur):
     CACHE.mkdir(parents=True, exist_ok=True)
-    copie = CACHE / "hud.json"
+    copie = CACHE / "hud2.json"
+    (CACHE / "hud.json").unlink(missing_ok=True)  # ancien format, mêlait public et privé
     try:
         r = par_gh()
     except Exception:

@@ -74,8 +74,11 @@ Singleton {
     // Noms simples seulement : avec une espace et un accent, Qt plante à la fermeture
     function contenuValide(w: var): string {
         const c = typeof w.contenu === "string" ? w.contenu.slice(0, 4000) : "";
-        if (w.type === "musique")
+        // rien n'est envoyé ni montré sans l'accord de l'utilisateur : les thèmes n'emportent pas ces choix
+        if (w.type === "musique" || w.type === "hud-musique")
             return c === "paroles" ? c : "";
+        if (w.type === "hud-github")
+            return c === "prives" ? c : "";
         if (w.type === "hud-degrade") // côté, puis largeur et opacité facultatives : « droite 640 0.62 »
             return /^(gauche|droite)( \d{2,4} (0(\.\d+)?|1))?$/.test(c) ? c : "gauche";
         return w.type === "perso" && !/^[A-Za-z0-9][A-Za-z0-9_-]*\.qml$/.test(c) ? "" : c;
@@ -624,6 +627,24 @@ Singleton {
     function clarte(x: real, y: real, w: real, h: real, ratioEcran: real): real {
         return moyenne(luma, x, y, w, h, ratioEcran);
     }
+    // Pareil, en comptant les dégradés de contraste posés sur le bureau (liste : les widgets affichés)
+    function clarteVue(liste: var, x: real, y: real, w: real, h: real, ratioEcran: real): real {
+        let c = clarte(x, y, w, h, ratioEcran);
+        const base = fondShell.a > 0 ? fondShell : Qt.rgba(0.055, 0.055, 0.055, 1);
+        for (const d of liste) {
+            if (d.type !== "hud-degrade")
+                continue;
+            const p = String(d.contenu || "gauche").split(" "), droite = p[0] === "droite", a = d.ancre ?? "";
+            const large = Number(p[1] ?? (droite ? 640 : 520)) * d.taille / (1080 * ratioEcran);
+            const gauche = Math.min(1 - large, Math.max(0, d.x - large * (/gauche/.test(a) ? 0 : /droite/.test(a) ? 1 : 0.5)));
+            const part = (x + w / 2 - gauche) / large;
+            if (part < 0 || part > 1)
+                continue;
+            const force = Number(p[2] ?? (droite ? 0.62 : 0.5)) * (droite ? part : 1 - part) * (d.opacite ?? 1);
+            c = c * (1 - force) + (0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b) * force;
+        }
+        return c;
+    }
     function moyenne(grille: var, x: real, y: real, w: real, h: real, ratioEcran: real): real {
         if (!grille.length)
             return 0;
@@ -1053,7 +1074,8 @@ Singleton {
     // Paroles : [[ms, texte], ...], voir scripts/paroles.py
     property var paroles: []
     property string etatParoles: "" // "", "cours", "vide", "erreur"
-    readonly property bool veutParoles: charge && widgets.some(w => w.type === "musique" && w.contenu === "paroles" || w.type === "hud-musique")
+    readonly property bool veutParoles: charge && widgets.some(w => w.contenu === "paroles" && (w.type === "musique" || w.type === "hud-musique" && !parolesCachees))
+    property bool parolesCachees: false // bouton du widget « En lecture »
     readonly property string morceau: veutParoles && lecteur?.trackTitle ? [lecteur.trackArtist, lecteur.trackTitle, Math.round(lecteur.length)].join("\n") : ""
     readonly property int ligneParole: {
         const t = (lecteur?.position ?? 0) * 1000 + 150;

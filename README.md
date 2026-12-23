@@ -153,7 +153,7 @@ A theme only holds settings, never code. Your city, wallpaper, images, commands,
 | Calendar | Your calendar link goes only to that calendar's server. It stays in `config.json`, is never shown in full and never goes into a theme |
 | GitHub | Your username, to github.com |
 | HUD-style weather | Your city's coordinates to wttr.in, or nothing but your IP address if no city is set (wttr.in then guesses where you are) |
-| HUD-style GitHub | A fixed query through your `gh` login, or your public username if `gh` is not set up |
+| HUD-style GitHub | A fixed query through your `gh` login, or your public username if `gh` is not set up. Recent activity only lists public projects unless you turn on *Private projects* |
 | 7TV GIFs | Your searches, to 7tv.io |
 | Upcoming anime | Your searches and followed titles, to AniList |
 | Lyrics | Nothing until you turn them on, then the title, artist, album and length of what is playing, to LRCLIB. Nothing if you have your own `.lrc` file |

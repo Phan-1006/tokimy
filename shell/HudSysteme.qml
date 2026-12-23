@@ -8,9 +8,9 @@ Column {
     property color teinte: "white"
     property string police: "Rubik"
     property bool ombreLignes: false // ombre dessinée ici, celle du HUD
+    property var teinteLigne: null // couleurs selon le fond derrière chaque morceau, données par Hote.qml
+    property var ajusterLigne: null
 
-    readonly property color texte: Tokimy.texteHud(teinte, false)
-    readonly property color texte2: Tokimy.texteHud(teinte, true)
     readonly property int cpu: Math.round(Tokimy.cpu * 100)
     readonly property int disque: Math.round(Tokimy.disqueRacine * 100)
     readonly property int temperature: Math.round(Tokimy.temperatureMax)
@@ -22,10 +22,8 @@ Column {
     }
 
     width: 430 * u
-    layer.enabled: ombreLignes
-    layer.effect: OmbreHud { teinte: w.teinte }
 
-    HudTitre { width: w.width; u: w.u; texte: Tokimy.tr("Système", "System"); teinte: w.teinte; police: w.police; ombre: w.ombreLignes }
+    HudTitre { hote: w; texte: Tokimy.tr("Système", "System") }
 
     Column {
         width: w.width
@@ -42,31 +40,35 @@ Column {
                 required property var modelData
                 width: w.width
                 spacing: 10 * w.u
-                Txt {
+                HudTexte {
+                    hote: w
                     Layout.preferredWidth: 60 * w.u
                     text: ligne.modelData.nom
-                    color: w.texte2
-                    font { family: w.police; pixelSize: 13 * w.u }
+                    role: "texte2"
+                    font { pixelSize: 13 * w.u }
                 }
                 Rectangle {
+                    id: jauge
+                    readonly property HudEncre encre: HudEncre { hote: w; morceau: jauge }
                     Layout.fillWidth: true
                     height: 5 * w.u
                     radius: height / 2
-                    color: Qt.rgba(w.texte.r, w.texte.g, w.texte.b, 0.18)
+                    color: Qt.rgba(encre.texte.r, encre.texte.g, encre.texte.b, 0.18)
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, ligne.modelData.part))
                         height: parent.height
                         radius: parent.radius
-                        color: w.teinte
+                        color: jauge.encre.teinte
                         Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                     }
                 }
-                Txt {
+                HudTexte {
+                    hote: w
                     Layout.preferredWidth: 84 * w.u
                     horizontalAlignment: Text.AlignRight
                     text: ligne.modelData.valeur
-                    color: w.texte
-                    font { family: w.police; pixelSize: 13 * w.u }
+                    role: "texte"
+                    font { pixelSize: 13 * w.u }
                 }
             }
         }
@@ -76,14 +78,15 @@ Column {
 
     RowLayout {
         width: w.width
-        Txt { text: `↓ ${w.debit(Tokimy.recu)}`; color: w.texte2; font { family: w.police; pixelSize: 13 * w.u } }
+        HudTexte { hote: w; text: `↓ ${w.debit(Tokimy.recu)}`; role: "texte2"; font { pixelSize: 13 * w.u } }
         Item { Layout.fillWidth: true }
-        Txt { text: `↑ ${w.debit(Tokimy.envoye)}`; color: w.texte2; font { family: w.police; pixelSize: 13 * w.u } }
+        HudTexte { hote: w; text: `↑ ${w.debit(Tokimy.envoye)}`; role: "texte2"; font { pixelSize: 13 * w.u } }
         Item { Layout.fillWidth: true }
-        Txt {
+        HudTexte {
+            hote: w
             text: `Uptime ${Math.floor(Tokimy.allume / 3600)} h ${String(Math.floor(Tokimy.allume % 3600 / 60)).padStart(2, "0")}`
-            color: w.texte2
-            font { family: w.police; pixelSize: 13 * w.u }
+            role: "texte2"
+            font { pixelSize: 13 * w.u }
         }
     }
 }

@@ -156,7 +156,7 @@ Un thème ne contient que des réglages, jamais de code. Votre ville, votre fond
 | Agenda | L'adresse d'un agenda ne part que vers son serveur. Elle reste dans `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème |
 | GitHub | Votre nom d'utilisateur, vers github.com |
 | Météo style HUD | Les coordonnées de votre ville à wttr.in, ou seulement votre adresse IP si aucune ville n'est choisie (wttr.in devine alors où vous êtes) |
-| GitHub style HUD | Une requête fixe via votre connexion `gh`, ou votre nom public si `gh` n'est pas configuré |
+| GitHub style HUD | Une requête fixe via votre connexion `gh`, ou votre nom public si `gh` n'est pas configuré. L'activité récente ne montre que les projets publics, sauf si vous activez *Projets privés* |
 | GIF 7TV | Vos recherches, à 7tv.io |
 | Sorties anime | Vos recherches et les titres suivis, vers AniList |
 | Paroles | Rien tant qu'elles ne sont pas activées, puis le titre, l'artiste, l'album et la durée de ce qui joue, vers LRCLIB. Rien si vous avez votre propre fichier `.lrc` |

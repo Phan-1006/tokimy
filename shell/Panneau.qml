@@ -289,7 +289,7 @@ Rectangle {
                         }
                     }
                     Bascule {
-                        visible: p.w?.type === "musique"
+                        visible: p.w?.type === "musique" || p.w?.type === "hud-musique"
                         width: parent.width
                         nom: Tokimy.tr("Paroles", "Lyrics")
                         aide: Tokimy.tr("Elles défilent avec la musique. Le titre et l'artiste sont envoyés à LRCLIB.", "They follow the music. The title and artist are sent to LRCLIB.")
@@ -297,8 +297,16 @@ Rectangle {
                         onChange: v => p.regler({ contenu: v ? "paroles" : "" })
                     }
                     Note {
-                        visible: p.w?.type === "musique" && p.w.contenu === "paroles"
+                        visible: (p.w?.type === "musique" || p.w?.type === "hud-musique") && p.w.contenu === "paroles"
                         text: Tokimy.tr("Pour mettre les vôtres : un fichier « Artiste - Titre.lrc » dans ", "To use your own: an \"Artist - Title.lrc\" file in ") + `${Tokimy.donnees}/paroles`.replace(Tokimy.home, "~")
+                    }
+                    Bascule {
+                        visible: p.w?.type === "hud-github"
+                        width: parent.width
+                        nom: Tokimy.tr("Projets privés", "Private projects")
+                        aide: Tokimy.tr("Montre aussi leurs derniers titres. Attention aux captures d'écran.", "Also shows their latest titles. Careful with screenshots.")
+                        valeur: p.w?.contenu === "prives"
+                        onChange: v => p.regler({ contenu: v ? "prives" : "" })
                     }
                     Column {
                         visible: p.w?.type === "anime"

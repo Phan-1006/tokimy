@@ -49,16 +49,20 @@ Rectangle {
             x: dedans(m.width * modelData.x, width, m.width, /gauche/.test(ancre) ? 0 : /droite/.test(ancre) ? 1 : 0.5)
             y: dedans(m.height * modelData.y, height, m.height, /haut/.test(ancre) ? 0 : /bas/.test(ancre) ? 1 : 0.5)
             opacity: modelData.opacite
+            function clarteIci(y: real, h: real, x: var, large: var): real {
+                return Tokimy.clarteVue(m.widgets, (l.x + (x ?? 0)) / m.width, (l.y + y) / m.height, (large ?? width) / m.width, h / m.height, m.ratio);
+            }
             readonly property bool programme: ["commande", "conky", "perso"].includes(modelData.type)
             source: programme ? "Vignette.qml" : Tokimy.source(modelData)
             onLoaded: {
                 const lier = (nom, f) => { if (item[nom] !== undefined) item[nom] = Qt.binding(f); };
                 lier("u", () => m.echelle * l.modelData.taille);
-                lier("teinte", () => Tokimy.couleur(l.modelData.couleur, Tokimy.clarte(l.x / m.width, l.y / m.height, l.width / m.width, l.height / m.height, m.ratio)));
-                lier("teinteLigne", () => (y, h) => Tokimy.couleur(l.modelData.couleur, Tokimy.clarte(l.x / m.width, (l.y + y) / m.height, l.width / m.width, h / m.height, m.ratio)));
+                lier("teinte", () => Tokimy.couleur(l.modelData.couleur, l.clarteIci(0, l.height)));
+                lier("teinteLigne", () => (y, h, x, large) => Tokimy.couleur(l.modelData.couleur, l.clarteIci(y, h, x, large)));
+                lier("ajusterLigne", () => (c, y, h, x, large) => /^(blanc|noir|#)/.test(l.modelData.couleur) ? c : Tokimy.ajuster(c, l.clarteIci(y, h, x, large)));
                 lier("police", () => l.modelData.police || "Rubik");
-                lier("icone", () => Tokimy.modele(l.modelData.type)?.icone ?? "");
-                lier("contenu", () => l.modelData.contenu);
+                if (l.programme) lier("icone", () => Tokimy.modele(l.modelData.type)?.icone ?? "");
+                lier("contenu", () => l.modelData.contenu ?? "");
             }
         }
     }

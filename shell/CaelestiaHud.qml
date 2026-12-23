@@ -74,7 +74,7 @@ Singleton {
         if (a.includes("DesktopWeather")) poser("hud-meteo", 110, 70, "haut-gauche");
         if (a.includes("DesktopTodo")) poser("hud-taches", 110, 330, "haut-gauche");
         // le bloc lecteur fait 130 px : son haut tombe à y = 860 comme dans le HUD, les paroles poussent au-dessus
-        if (a.includes("DesktopNowPlaying")) poser("hud-musique", 110, 860 + 130, "bas-gauche");
+        if (a.includes("DesktopNowPlaying")) poser("hud-musique", 110, 860 + 130, "bas-gauche", { contenu: a.includes("DesktopLyrics") ? "paroles" : "" });
         if (a.includes("DesktopAgenda")) poser("hud-agenda", W - 50, 70, "haut-droite");
         if (a.includes("DesktopSystem")) poser("hud-systeme", W - 50, 330, "haut-droite");
         if (a.includes("GithubActivity")) poser("hud-github", W - 50, 640, "haut-droite");
