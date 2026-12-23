@@ -43,6 +43,7 @@ Singleton {
         detection.running = false;
         detection.running = true;
     }
+    Component.onCompleted: detecter() // le GIF de la météo du HUD en a besoin dès le départ
 
     // « caelestia-hud » dans la liste des widgets masqués de Tokimy
     FileView {

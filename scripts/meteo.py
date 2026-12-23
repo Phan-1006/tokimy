@@ -3,10 +3,12 @@
 
 meteo.py chercher <ville>      -> liste JSON de lieux
 meteo.py prevoir <lat> <lon>   -> temps actuel + 3 jours (Open-Meteo, repli MET Norway)
+meteo.py wttr <langue> [<lat> <lon>]  -> comme le HUD de Caelestia : wttr.in, lieu deviné sans ville
 """
 import datetime
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -99,8 +101,31 @@ def prevoir(lat, lon):
     return {"erreur": True}
 
 
+def wttr(langue, lat=None, lon=None):
+    langue = langue if re.fullmatch(r"[a-z]{2}", langue) else "en"
+    lieu = f"{lat},{lon}" if lat is not None else ""
+    fichier = CACHE / f"wttr_{lieu.replace(',', '_') or 'auto'}_{langue}.json"
+    try:
+        j = get(f"https://wttr.in/{lieu}?format=j1&lang={langue}")
+        c = j["current_condition"][0]
+        r = {"temp": int(c["temp_C"]), "ressenti": int(c["FeelsLikeC"]), "humidite": int(c["humidity"]),
+             "description": (c.get(f"lang_{langue}") or c["weatherDesc"])[0]["value"].strip(),
+             "jours": [{"date": d["date"], "max": int(d["maxtempC"])} for d in j.get("weather", [])[:4]]}
+    except Exception:
+        if fichier.exists():
+            return json.loads(fichier.read_text()) | {"cache": True}
+        return {"erreur": True}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = fichier.with_suffix(".tmp")
+    tmp.write_text(json.dumps(r))
+    os.replace(tmp, fichier)
+    return r
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "chercher":
+    if sys.argv[1] == "wttr":
+        print(json.dumps(wttr(sys.argv[2], *map(float, sys.argv[3:5])) if len(sys.argv) == 5 else wttr(sys.argv[2])))
+    elif sys.argv[1] == "chercher":
         try:
             print(json.dumps(chercher(sys.argv[2])))
         except Exception:

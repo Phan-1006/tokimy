@@ -102,26 +102,35 @@ Rectangle {
                 width: parent.width
                 spacing: 14
 
-                Titre { text: Tokimy.tr("Ajouter", "Add") }
-                Grid {
-                    columns: 4
-                    spacing: 8
-                    Repeater {
-                        model: Tokimy.ajoutables
-                        Rectangle {
-                            id: tuile
-                            required property var modelData
-                            width: (vue.width - 24) / 4
-                            height: 74
-                            radius: 12
-                            color: zone.containsMouse ? "#3d3f47" : "#2c2e35"
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Icone { anchors.horizontalCenter: parent.horizontalCenter; text: tuile.modelData.icone; color: "#f2f2f5"; font.pixelSize: 26 }
-                                Txt { width: tuile.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: tuile.modelData.nom; color: "#c9cad1"; font { family: "Rubik"; pixelSize: 12 } }
+                // Les widgets de Tokimy, puis ceux au style du HUD de Caelestia
+                Repeater {
+                    model: [[Tokimy.tr("Ajouter", "Add"), Tokimy.ajoutables], [Tokimy.tr("Style HUD de Caelestia", "Caelestia HUD style"), Tokimy.ajoutablesHud]]
+                    Column {
+                        id: groupe
+                        required property var modelData
+                        spacing: 14
+                        Titre { text: groupe.modelData[0] }
+                        Grid {
+                            columns: 4
+                            spacing: 8
+                            Repeater {
+                                model: groupe.modelData[1]
+                                Rectangle {
+                                    id: tuile
+                                    required property var modelData
+                                    width: (vue.width - 24) / 4
+                                    height: 74
+                                    radius: 12
+                                    color: zone.containsMouse ? "#3d3f47" : "#2c2e35"
+                                    Column {
+                                        anchors.centerIn: parent
+                                        spacing: 4
+                                        Icone { anchors.horizontalCenter: parent.horizontalCenter; text: tuile.modelData.icone; color: "#f2f2f5"; font.pixelSize: 26 }
+                                        Txt { width: tuile.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: tuile.modelData.nom; color: "#c9cad1"; font { family: "Rubik"; pixelSize: 12 } }
+                                    }
+                                    MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Tokimy.ajouter(tuile.modelData.type, tuile.modelData.contenu ?? "") }
+                                }
                             }
-                            MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Tokimy.ajouter(tuile.modelData.type, tuile.modelData.contenu ?? "") }
                         }
                     }
                 }
