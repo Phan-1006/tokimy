@@ -29,10 +29,12 @@ Singleton {
         { type: "analogique", nom: tr("Aiguilles", "Analog"), fichier: "HorlogeAnalogique.qml", icone: "nest_clock_farsight_analog", horloge: true },
         { type: "mots", nom: tr("En toutes lettres", "In words"), fichier: "HorlogeMots.qml", icone: "match_case", horloge: true },
         { type: "anneau", nom: tr("Anneau", "Ring"), fichier: "HorlogeAnneau.qml", icone: "progress_activity", horloge: true },
+        { type: "kanji", nom: tr("Japonaise", "Japanese"), fichier: "HorlogeKanji.qml", icone: "translate", horloge: true },
         { type: "meteo", nom: tr("Météo", "Weather"), fichier: "WidgetMeteo.qml", icone: "partly_cloudy_day", horloge: false },
         { type: "systeme", nom: tr("Système", "System"), fichier: "WidgetSysteme.qml", icone: "memory", horloge: false },
         { type: "musique", nom: tr("Musique", "Music"), fichier: "WidgetMusique.qml", icone: "music_note", horloge: false },
         { type: "agenda", nom: tr("Agenda", "Calendar"), fichier: "WidgetAgenda.qml", icone: "event", horloge: false },
+        { type: "anime", nom: tr("Sorties anime", "Anime"), fichier: "WidgetAnime.qml", icone: "live_tv", horloge: false },
         { type: "texte", nom: tr("Texte", "Text"), fichier: "WidgetTexte.qml", icone: "title", horloge: false, exemple: tr("Mon texte", "My text") },
         // « local » : reste sur cet ordinateur, jamais dans un thème partagé
         { type: "image", nom: tr("Image, GIF", "Image, GIF"), fichier: "WidgetImage.qml", icone: "image", horloge: false, local: true },
@@ -67,6 +69,7 @@ Singleton {
     property bool heure24: true
     property var ville: null // { nom, lat, lon }
     property var agendaSources: [] // adresses iCal, fichiers .ics ou « khal » : jamais dans un thème
+    property var animes: [] // suivis : { id, titre }
     property string fondManuel: ""
     property bool charge: false
     property string dernierTexte: ""
@@ -132,6 +135,7 @@ Singleton {
             r.heure24 = c.heure24 !== false;
             r.ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
             r.agendaSources = Array.isArray(c.agenda) ? c.agenda.filter(a => typeof a === "string" && a && a.length < 2000).slice(0, 10) : [];
+            r.animes = (Array.isArray(c.animes) ? c.animes : []).filter(a => a && Number.isInteger(a.id) && a.id > 0 && typeof a.titre === "string").slice(0, 30);
             r.fondManuel = typeof c.fond === "string" ? c.fond : "";
             r.charge = true;
         }
@@ -149,7 +153,7 @@ Singleton {
     function sauver(): void { if (charge) sauvegarde.restart(); }
     function ecrire(): void {
         sauvegarde.stop();
-        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
+        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
         fichier.setText(dernierTexte);
     }
 
@@ -605,6 +609,47 @@ Singleton {
     function nomAgenda(source: string): string {
         const m = /^(?:https?|webcals?):\/\/([^\/]+)/.exec(source);
         return source === "khal" ? "khal" : m ? `${m[1]}/…` : source.replace(home, "~");
+    }
+
+    // ---------- Anime ----------
+    property var episodes: []
+    property bool erreurAnime: false
+    property var trouvesAnime: []
+    property string rechercheAnime: "" // "", "cours", "vide", "erreur"
+    readonly property bool veutAnime: charge && present("anime")
+    readonly property string cleAnimes: animes.map(a => a.id).join()
+    onCleAnimesChanged: if (veutAnime) actualiserAnime()
+    Script { id: animeProc }
+    Script { id: chercheAnimeProc }
+    Timer {
+        // une demande toutes les 30 min, ou un peu après chaque sortie
+        readonly property real prochaine: Math.min(...r.episodes.map(e => e.date * 1000 - Date.now() + 120000).filter(t => t > 0), 30 * 60000)
+        interval: r.erreurAnime ? 2 * 60000 : Math.max(60000, prochaine)
+        running: r.veutAnime
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserAnime()
+    }
+    function actualiserAnime(): void {
+        animeProc.lancer(["python3", `${scripts}/anime.py`, "sorties"].concat(animes.map(a => String(a.id))), v => {
+            r.erreurAnime = !v.ok || v.copie;
+            if (v.ok) r.episodes = v.episodes;
+        });
+    }
+    function chercherAnime(nom: string): void {
+        if (!nom.trim())
+            return;
+        rechercheAnime = "cours";
+        trouvesAnime = [];
+        chercheAnimeProc.lancer(["python3", `${scripts}/anime.py`, "chercher", nom.trim()], v => {
+            r.trouvesAnime = v.animes ?? [];
+            r.rechercheAnime = !v.ok ? "erreur" : r.trouvesAnime.length ? "" : "vide";
+        });
+    }
+    function suivre(a: var, oui: bool): void {
+        episodes = [];
+        animes = animes.filter(x => x.id !== a.id).concat(oui ? [{ id: a.id, titre: a.titre }] : []).slice(0, 30);
+        sauver();
     }
 
     // ---------- Système ----------
