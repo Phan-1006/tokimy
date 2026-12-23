@@ -8,8 +8,10 @@ Column {
     property color teinte: "white"
     property string police: "Rubik"
     property bool ombre: true
+    readonly property real diviseurY: titre.height + 6 * u // hauteur du filet sous le titre
 
     Txt {
+        id: titre
         text: t.texte.toUpperCase()
         color: t.teinte
         font { family: t.police; pixelSize: 12 * t.u; weight: Font.Bold; letterSpacing: 2.4 * t.u }

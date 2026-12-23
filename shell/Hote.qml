@@ -19,6 +19,9 @@ Item {
     property real gy: 0
     readonly property real px: glisse ? gx : cfg.x
     readonly property real py: glisse ? gy : cfg.y
+    // Point du widget posé en (x, y) : le centre, ou un bord ou un coin pour qu'il grandisse dans l'autre sens
+    readonly property real ax: /gauche/.test(cfg.ancre ?? "") ? 0 : /droite/.test(cfg.ancre ?? "") ? 1 : 0.5
+    readonly property real ay: /haut/.test(cfg.ancre ?? "") ? 0 : /bas/.test(cfg.ancre ?? "") ? 1 : 0.5
     readonly property real clarteFond: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height)
     signal saisi
 
@@ -26,7 +29,8 @@ Item {
         const W = parent.width, H = parent.height;
         const autres = Array.from(parent.children).filter(c => c.wid !== undefined && c !== hote)
             .map(c => ({ x: c.x / W, y: c.y / H, w: c.width / W, h: c.height / H }));
-        return Tokimy.bonnePlace(width / W, height / H, W / H, autres);
+        const c = Tokimy.bonnePlace(width / W, height / H, W / H, autres); // un centre
+        return { x: c.x + (ax - 0.5) * width / W, y: c.y + (ay - 0.5) * height / H };
     }
     function placer(): void { Tokimy.regler(wid, conseil()); }
     Connections {
@@ -43,11 +47,11 @@ Item {
     z: cfg.profondeur ? 1 : 3
     width: vide.visible ? vide.width : contenu.width
     height: vide.visible ? vide.height : contenu.height
-    x: dedans(parent.width * px, width, parent.width)
-    y: dedans(parent.height * py, height, parent.height)
+    x: dedans(parent.width * px, width, parent.width, ax)
+    y: dedans(parent.height * py, height, parent.height, ay)
     // Reste entier à l'écran, même si le contenu s'allonge (texte de l'heure, prévisions…)
-    function dedans(centre: real, taille: real, place: real): real {
-        const v = centre - taille / 2;
+    function dedans(point: real, taille: real, place: real, ancre: real): real {
+        const v = point - taille * ancre;
         return Math.round(taille < place ? Math.min(place - taille, Math.max(0, v)) : v);
     }
 
