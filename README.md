@@ -9,7 +9,7 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 ![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
 
 - 5 horloges : classique, empilée, aiguilles, anneau, en toutes lettres
-- 3 widgets : météo, système, musique
+- 4 widgets : météo, système, musique, agenda
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
 - aperçu du résultat en un clic
@@ -53,7 +53,16 @@ Un widget QML est un élément visuel ordinaire (pas une fenêtre) qui a sa prop
 
 Une commande, un conky ou un fichier QML agit avec vos droits : n'ajoutez que ce que vous comprenez.
 
-## Conky
+## Agenda
+
+Le widget **Agenda** montre vos prochains événements de la semaine, regroupés par jour, avec « dans 25 min » pour le prochain. Il n'y a pas de compte à connecter : dans l'éditeur, onglet Réglages › Agenda, ajoutez une ou plusieurs sources.
+
+- **Adresse iCal** : Google Agenda (Paramètres › votre agenda › « Adresse secrète au format iCal »), Nextcloud, Proton, Outlook, et toute adresse `https://` ou `webcal://`.
+- **Fichier `.ics`** ou dossier de fichiers `.ics`.
+- **khal** : si khal est installé, un interrupteur ajoute ses agendas.
+
+Les répétitions, les dates sautées, les occurrences déplacées et les fuseaux horaires sont pris en compte. Sans connexion, le dernier état reste affiché. Il faut `python-icalendar` et `python-dateutil` (`./tokimy status` vérifie).
+
 
 Avec [conky](https://github.com/brndnmtthws/conky) installé, ajoutez le widget **Conky** et choisissez une configuration : celles de `~/.config/conky/`, `~/.conky/` et `~/.conkyrc` sont trouvées automatiquement. Un exemple est fourni.
 
@@ -126,6 +135,8 @@ Pour partager le vôtre : *Mes thèmes*, enregistrez, puis **Partager**. GitHub 
 Un thème ne contient que des réglages, jamais de code : tout champ inconnu est ignoré à l'import. La ville, le fond d'écran, les images, les commandes, les conky et les widgets personnels ne sont pas exportés. À l'import, ceux que vous avez déjà sont gardés. Vos textes, eux, font partie du thème.
 
 ## Vie privée
+
+L'adresse d'un agenda est secrète : elle reste dans votre `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème. Seul le serveur de l'agenda la reçoit, pour envoyer vos événements, gardés en cache dans `~/.cache/tokimy/agenda/`.
 
 La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom cherché et les coordonnées partent chez Open-Meteo (ou MET Norway en secours). La galerie est téléchargée depuis GitHub à l'ouverture de l'éditeur. Partager un thème envoie à GitHub son contenu, textes compris. Le détourage et le choix des couleurs se font sur votre ordinateur.
 
