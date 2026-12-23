@@ -22,7 +22,7 @@ Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a 
 
 ## Features
 
-- **6 clocks**: classic, stacked, analog, ring, in words, and Japanese (vertical kanji)
+- **8 clocks**: classic, stacked, analog, ring, in words, Japanese (vertical kanji), and two inspired by the iOS 26 lock screen: *Glass* (translucent digits with a light rim) and *Tall* (stretched digits for the depth effect)
 - **6 widgets**: weather, system, music, calendar, GitHub contributions, upcoming anime
 - **Your own widgets**: text, image or animated GIF, the output of a command, a conky config, or any QML file
 - **Depth effect**: a local AI cutout puts your wallpaper's subject in front of the widgets you choose

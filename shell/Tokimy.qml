@@ -30,6 +30,9 @@ Singleton {
         { type: "mots", nom: tr("En toutes lettres", "In words"), fichier: "HorlogeMots.qml", icone: "match_case", horloge: true },
         { type: "anneau", nom: tr("Anneau", "Ring"), fichier: "HorlogeAnneau.qml", icone: "progress_activity", horloge: true },
         { type: "kanji", nom: tr("Japonaise", "Japanese"), fichier: "HorlogeKanji.qml", icone: "translate", horloge: true },
+        // Dans l'esprit de l'écran verrouillé d'iOS 26
+        { type: "verre", nom: tr("Verre", "Glass"), fichier: "HorlogeVerre.qml", icone: "water_drop", horloge: true },
+        { type: "geante", nom: tr("Géante", "Tall"), fichier: "HorlogeGeante.qml", icone: "height", horloge: true },
         { type: "meteo", nom: tr("Météo", "Weather"), fichier: "WidgetMeteo.qml", icone: "partly_cloudy_day", horloge: false },
         { type: "systeme", nom: tr("Système", "System"), fichier: "WidgetSysteme.qml", icone: "memory", horloge: false },
         { type: "musique", nom: tr("Musique", "Music"), fichier: "WidgetMusique.qml", icone: "music_note", horloge: false },
