@@ -32,6 +32,7 @@ Singleton {
         { type: "meteo", nom: tr("Météo", "Weather"), fichier: "WidgetMeteo.qml", icone: "partly_cloudy_day", horloge: false },
         { type: "systeme", nom: tr("Système", "System"), fichier: "WidgetSysteme.qml", icone: "memory", horloge: false },
         { type: "musique", nom: tr("Musique", "Music"), fichier: "WidgetMusique.qml", icone: "music_note", horloge: false },
+        { type: "agenda", nom: tr("Agenda", "Calendar"), fichier: "WidgetAgenda.qml", icone: "event", horloge: false },
         { type: "texte", nom: tr("Texte", "Text"), fichier: "WidgetTexte.qml", icone: "title", horloge: false, exemple: tr("Mon texte", "My text") },
         // « local » : reste sur cet ordinateur, jamais dans un thème partagé
         { type: "image", nom: tr("Image, GIF", "Image, GIF"), fichier: "WidgetImage.qml", icone: "image", horloge: false, local: true },
@@ -65,6 +66,7 @@ Singleton {
     property var widgets: []
     property bool heure24: true
     property var ville: null // { nom, lat, lon }
+    property var agendaSources: [] // adresses iCal, fichiers .ics ou « khal » : jamais dans un thème
     property string fondManuel: ""
     property bool charge: false
     property string dernierTexte: ""
@@ -129,6 +131,7 @@ Singleton {
             r.widgets = r.normaliser(c.widgets);
             r.heure24 = c.heure24 !== false;
             r.ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
+            r.agendaSources = Array.isArray(c.agenda) ? c.agenda.filter(a => typeof a === "string" && a && a.length < 2000).slice(0, 10) : [];
             r.fondManuel = typeof c.fond === "string" ? c.fond : "";
             r.charge = true;
         }
@@ -146,7 +149,7 @@ Singleton {
     function sauver(): void { if (charge) sauvegarde.restart(); }
     function ecrire(): void {
         sauvegarde.stop();
-        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
+        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
         fichier.setText(dernierTexte);
     }
 
@@ -560,6 +563,48 @@ Singleton {
         meteo = null;
         actualiserMeteo();
         sauver();
+    }
+
+    // ---------- Agenda ----------
+    property var agenda: null
+    property bool khalDispo: false
+    readonly property bool veutAgenda: agendaSources.length > 0 && present("agenda")
+
+    Script { id: agendaProc }
+    Script { id: khalProc }
+    Timer {
+        interval: r.agenda && !r.agenda.erreur && !r.agenda.cache && !(r.agenda.erreurs ?? []).length ? 10 * 60000 : 2 * 60000
+        running: r.veutAgenda
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserAgenda()
+    }
+    function actualiserAgenda(): void {
+        if (agendaSources.length)
+            agendaProc.lancer(["python3", `${scripts}/agenda.py`, "lire", "7"].concat(agendaSources), v => { r.agenda = v; });
+    }
+    function detecterAgendas(): void {
+        khalProc.lancer(["python3", `${scripts}/agenda.py`, "detecter"], v => { r.khalDispo = v.khal === true; });
+    }
+    function ajouterAgenda(source: string): void {
+        const s = source.trim().replace(/^~/, home);
+        if (!s || agendaSources.includes(s))
+            return;
+        agendaSources = agendaSources.concat([s]).slice(0, 10);
+        agenda = null;
+        actualiserAgenda();
+        sauver();
+    }
+    function retirerAgenda(source: string): void {
+        agendaSources = agendaSources.filter(a => a !== source);
+        agenda = null;
+        actualiserAgenda();
+        sauver();
+    }
+    // Une adresse iCal secrète ne s'affiche jamais en entier
+    function nomAgenda(source: string): string {
+        const m = /^(?:https?|webcals?):\/\/([^\/]+)/.exec(source);
+        return source === "khal" ? "khal" : m ? `${m[1]}/…` : source.replace(home, "~");
     }
 
     // ---------- Système ----------

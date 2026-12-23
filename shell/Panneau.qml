@@ -443,6 +443,48 @@ Rectangle {
                 }
                 Note { text: Tokimy.tr("Les coordonnées de la ville sont envoyées à Open-Meteo, ou à MET Norway en secours.", "The city's coordinates are sent to Open-Meteo, or MET Norway as a fallback.") }
 
+                Titre { text: Tokimy.tr("Agenda", "Calendar") }
+                Repeater {
+                    model: Tokimy.agendaSources
+                    Item {
+                        id: source
+                        required property string modelData
+                        width: parent.width
+                        height: 36
+                        Txt {
+                            anchors { left: parent.left; right: retirer.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            elide: Text.ElideMiddle
+                            text: Tokimy.nomAgenda(source.modelData)
+                            color: "#f2f2f5"
+                            font { family: "Rubik"; pixelSize: 14 }
+                        }
+                        Btn { id: retirer; anchors.right: parent.right; icone: "close"; onClic: Tokimy.retirerAgenda(source.modelData) }
+                    }
+                }
+                Bascule {
+                    visible: Tokimy.khalDispo
+                    width: parent.width
+                    nom: Tokimy.tr("Agendas de khal", "khal calendars")
+                    valeur: Tokimy.agendaSources.includes("khal")
+                    onChange: v => v ? Tokimy.ajouterAgenda("khal") : Tokimy.retirerAgenda("khal")
+                    Component.onCompleted: Tokimy.detecterAgendas()
+                }
+                Champ {
+                    id: agenda
+                    width: parent.width
+                    indice: Tokimy.tr("Adresse iCal (https://…) ou fichier .ics, puis Entrée", "iCal address (https://…) or .ics file, then Enter")
+                    onValide: { Tokimy.ajouterAgenda(texte); texte = ""; }
+                }
+                Note {
+                    visible: Tokimy.agenda?.erreur === "dependances"
+                    text: Tokimy.tr("Il manque python-icalendar et python-dateutil.", "python-icalendar and python-dateutil are missing.")
+                }
+                Note {
+                    visible: (Tokimy.agenda?.erreurs ?? []).length > 0
+                    text: Tokimy.tr("Injoignable : ", "Unreachable: ") + (Tokimy.agenda?.erreurs ?? []).map(e => e.source).join(", ")
+                }
+                Note { text: Tokimy.tr("Google Agenda : Paramètres › votre agenda › « Adresse secrète au format iCal ». L'adresse reste sur cet ordinateur et n'entre jamais dans un thème.", "Google Calendar: Settings › your calendar › “Secret address in iCal format”. The address stays on this computer and never goes into a theme.") }
+
                 Titre { text: Tokimy.tr("Fond d'écran", "Wallpaper") }
                 Note { text: Tokimy.fond || Tokimy.tr("Non détecté. Indiquez l'image utilisée.", "Not detected. Enter the image in use.") }
                 Champ {
