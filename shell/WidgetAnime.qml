@@ -7,6 +7,8 @@ Column {
     property real u: 1
     property color teinte: "white"
     property string police: ""
+    property bool ombreLignes: false
+    property var teinteLigne: null // (y, hauteur) -> couleur lisible à cet endroit, donnée par Hote.qml
     readonly property var episodes: Tokimy.episodes.slice(0, 6)
     spacing: 12 * u
 
@@ -27,8 +29,11 @@ Column {
     }
 
     Txt {
+        id: titreListe
+        layer.enabled: w.ombreLignes
+        layer.effect: Ombre { teinte: titreListe.color; clair: 0.8 }
         text: Tokimy.animes.length ? Tokimy.tr("Mes animes", "My anime") : Tokimy.tr("Sorties anime", "Airing soon")
-        color: w.teinte
+        color: w.teinteLigne ? w.teinteLigne(0, height) : w.teinte
         opacity: 0.85
         font { family: w.police; weight: Font.DemiBold; pixelSize: 20 * w.u }
     }
@@ -43,12 +48,16 @@ Column {
         Row {
             id: ep
             required property var modelData
+            property color teinte: w.teinteLigne ? w.teinteLigne(y, height) : w.teinte
+            layer.enabled: w.ombreLignes
+            layer.effect: Ombre { teinte: ep.teinte; clair: 0.8 }
+            Behavior on teinte { ColorAnimation { duration: 250 } }
             spacing: 12 * w.u
             ClippingRectangle {
                 width: 42 * w.u
                 height: 58 * w.u
                 radius: 7 * w.u
-                color: Qt.alpha(w.teinte, 0.18)
+                color: Qt.alpha(ep.teinte, 0.18)
                 Image {
                     anchors.fill: parent
                     source: ep.modelData.image
@@ -64,12 +73,12 @@ Column {
                     width: parent.width
                     elide: Text.ElideRight
                     text: ep.modelData.titre
-                    color: w.teinte
+                    color: ep.teinte
                     font { family: w.police; weight: Font.DemiBold; pixelSize: 18 * w.u }
                 }
                 Txt {
                     text: (ep.modelData.episode ? Tokimy.tr("Ép. ", "Ep. ") + ep.modelData.episode + "  ·  " : "") + (ep.modelData.fini && !ep.modelData.date ? Tokimy.tr("terminé", "finished") : w.quand(ep.modelData.date))
-                    color: w.teinte
+                    color: ep.teinte
                     opacity: 0.85
                     font { family: w.police; pixelSize: 16 * w.u }
                 }

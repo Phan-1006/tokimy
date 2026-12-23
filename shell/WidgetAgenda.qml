@@ -6,6 +6,8 @@ Column {
     property real u: 1
     property color teinte: "white"
     property string police: ""
+    property bool ombreLignes: false
+    property var teinteLigne: null // (y, hauteur) -> couleur lisible à cet endroit, donnée par Hote.qml
 
     readonly property var a: Tokimy.agenda
     readonly property date maintenant: Tokimy.date
@@ -58,6 +60,8 @@ Column {
     // Rien à montrer
     Row {
         visible: w.jours.length === 0
+        layer.enabled: w.ombreLignes
+        layer.effect: Ombre { teinte: w.teinte; clair: 0.8 }
         spacing: 14 * w.u
         Icone {
             anchors.verticalCenter: parent.verticalCenter
@@ -89,9 +93,12 @@ Column {
             required property var modelData
             spacing: 10 * w.u
             Txt {
+                id: titreJour
                 text: jour.modelData.nom
-                color: w.teinte
-                opacity: 0.7
+                color: w.teinteLigne ? w.teinteLigne(jour.y, height) : w.teinte
+                layer.enabled: w.ombreLignes
+                layer.effect: Ombre { teinte: titreJour.color; clair: 0.8 }
+                opacity: 0.85
                 font { family: w.police; weight: Font.DemiBold; pixelSize: 15 * w.u; letterSpacing: 1.5 * w.u; capitalization: Font.AllUppercase }
             }
             Repeater {
@@ -99,19 +106,23 @@ Column {
                 Row {
                     id: ev
                     required property var modelData
+                    property color teinte: w.teinteLigne ? w.teinteLigne(jour.y + y, height) : w.teinte
+                    layer.enabled: w.ombreLignes
+                    layer.effect: Ombre { teinte: ev.teinte; clair: 0.8 }
+                    Behavior on teinte { ColorAnimation { duration: 250 } }
                     readonly property string proche: w.bientot(modelData)
                     spacing: 14 * w.u
                     Rectangle {
                         width: 4 * w.u
                         height: details.height
                         radius: width / 2
-                        color: w.teinte
+                        color: ev.teinte
                         opacity: ev.proche ? 1 : 0.45
                     }
                     Txt {
                         width: 74 * w.u
                         text: w.heure(ev.modelData)
-                        color: w.teinte
+                        color: ev.teinte
                         opacity: 0.9
                         font { family: w.police; weight: Font.DemiBold; pixelSize: 19 * w.u; features: { "tnum": 1 } }
                     }
@@ -123,7 +134,7 @@ Column {
                             width: parent.width
                             elide: Text.ElideRight
                             text: ev.modelData.titre
-                            color: w.teinte
+                            color: ev.teinte
                             font { family: w.police; weight: Font.DemiBold; pixelSize: 21 * w.u }
                         }
                         Txt {
@@ -132,8 +143,8 @@ Column {
                             width: parent.width
                             elide: Text.ElideRight
                             text: info
-                            color: w.teinte
-                            opacity: 0.75
+                            color: ev.teinte
+                            opacity: 0.85
                             font { family: w.police; pixelSize: 16 * w.u }
                         }
                     }
