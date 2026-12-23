@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Analyse un fond d'écran. Écrit une ou deux lignes JSON :
+1. tout de suite : {"ratio", "gl", "gh", "luma": [...], "accent": "#rrggbb"}
+2. si la profondeur est installée : {"decoupe": "<png du sujet, ou vide>", "masque": [...]}
+Le résultat ne dépend pas de l'écran : le cadrage est fait à l'affichage.
+"""
+import colorsys
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+DONNEES = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "tokimy"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "tokimy"
+MODELE = DONNEES / "isnet-general-use.onnx"
+GL, GH = 64, 36
+
+
+def accent(img):
+    """Teinte la plus présente, pondérée par la saturation."""
+    poids = [0.0] * 24
+    somme = [[0.0, 0.0, 0.0] for _ in range(24)]
+    octets = img.resize((64, 64)).convert("RGB").tobytes()
+    for r, g, b in zip(octets[::3], octets[1::3], octets[2::3]):
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        p = s * (1 - abs(2 * l - 1))
+        i = int(h * 24) % 24
+        poids[i] += p
+        for k, v in enumerate((r, g, b)):
+            somme[i][k] += v * p
+    i = max(range(24), key=poids.__getitem__)
+    if poids[i] < 20:
+        return "#b8c4d0"
+    return "#%02x%02x%02x" % tuple(round(v / poids[i]) for v in somme[i])
+
+
+def detourer(img):
+    import numpy as np
+    import onnxruntime as ort
+    from PIL import ImageDraw
+
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
+    sess = ort.InferenceSession(str(MODELE), opts, providers=["CPUExecutionProvider"])
+    x = np.asarray(img.resize((1024, 1024), Image.LANCZOS), dtype=np.float32)
+    x = (x / max(x.max(), 1e-6) - 0.5).transpose(2, 0, 1)[None]
+    out = sess.run(None, {sess.get_inputs()[0].name: x})[0][0, 0]
+    out = (out - out.min()) / max(out.max() - out.min(), 1e-6)
+    masque = Image.fromarray((out * 255).astype(np.uint8)).resize(img.size, Image.LANCZOS)
+    alpha = np.clip((np.asarray(masque, dtype=np.float32) / 255 - 0.05) / 0.35, 0, 1)
+
+    # Bouche les trous : zones transparentes non reliées aux bords haut, gauche ou droit
+    petit = Image.fromarray((alpha <= 0.5).astype(np.uint8) * 255).resize((512, 512), Image.NEAREST)
+    graines = [(i, 0) for i in range(0, 512, 8)] + [(b, i) for i in range(0, 512, 8) for b in (0, 511)]
+    for g in graines:
+        if petit.getpixel(g) == 255:
+            ImageDraw.floodfill(petit, g, 128)
+    trous = Image.fromarray((np.asarray(petit) == 255).astype(np.uint8) * 255).resize(img.size, Image.BILINEAR)
+    alpha = np.maximum(alpha, np.asarray(trous, dtype=np.float32) / 255)
+
+    # Ni sujet minuscule, ni image entière
+    if not 0.02 <= float((alpha > 0.5).mean()) <= 0.65:
+        return None
+    return Image.fromarray(np.dstack([np.asarray(img), (alpha * 255).astype(np.uint8)]), "RGBA")
+
+
+def main():
+    src = Path(sys.argv[1]).resolve()
+    img = Image.open(src).convert("RGB")
+    ratio = img.width / img.height
+    if max(img.size) > 2560:
+        img.thumbnail((2560, 2560), Image.LANCZOS)
+    print(json.dumps({"ratio": ratio, "gl": GL, "gh": GH, "accent": accent(img),
+                      "luma": [round(v / 255, 2) for v in img.convert("L").resize((GL, GH), Image.BOX).tobytes()]}), flush=True)
+
+    if not MODELE.exists():
+        return
+    st = src.stat()
+    cle = hashlib.sha256(f"{src}:{st.st_mtime_ns}:{st.st_size}:v1".encode()).hexdigest()[:24]
+    png, vide = CACHE / f"{cle}.png", CACHE / f"{cle}.vide"
+    if not png.exists() and not vide.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        sujet = detourer(img)
+        if sujet is None:
+            vide.touch()
+        else:
+            tmp = CACHE / f"{cle}.{os.getpid()}.tmp.png"
+            sujet.save(tmp, compress_level=3)
+            os.replace(tmp, png)
+    if not png.exists():
+        print(json.dumps({"decoupe": "", "masque": []}), flush=True)
+        return
+    masque = Image.open(png).getchannel("A").resize((GL, GH), Image.BOX).tobytes()
+    print(json.dumps({"decoupe": str(png), "masque": [round(v / 255, 2) for v in masque]}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

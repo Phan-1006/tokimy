@@ -1,0 +1,538 @@
+// État de Tokimy : réglages, thèmes, fond d'écran, couleurs et données des widgets.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Mpris
+
+Singleton {
+    id: r
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string scripts: `${Quickshell.shellDir}/../scripts`
+    readonly property string themesFournis: `${Quickshell.shellDir}/../themes`
+    readonly property string donnees: `${Quickshell.env("XDG_DATA_HOME") || home + "/.local/share"}/tokimy`
+    readonly property string mesThemes: `${donnees}/themes`
+    readonly property string config: Quickshell.env("TOKIMY_CONFIG") || `${Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"}/tokimy/config.json`
+
+    // ---------- Langue ----------
+    readonly property bool francais: (Quickshell.env("LANG") || "").startsWith("fr")
+    readonly property var locale: Qt.locale(francais ? "fr_FR" : "en_US")
+    function tr(fr: string, en: string): string { return francais ? fr : en; }
+
+    // ---------- Catalogue ----------
+    readonly property var catalogue: [
+        { type: "verrou", nom: tr("Classique", "Classic"), fichier: "HorlogeVerrou.qml", icone: "schedule", horloge: true },
+        { type: "empilee", nom: tr("Empilée", "Stacked"), fichier: "HorlogeEmpilee.qml", icone: "view_agenda", horloge: true },
+        { type: "analogique", nom: tr("Aiguilles", "Analog"), fichier: "HorlogeAnalogique.qml", icone: "nest_clock_farsight_analog", horloge: true },
+        { type: "mots", nom: tr("En toutes lettres", "In words"), fichier: "HorlogeMots.qml", icone: "match_case", horloge: true },
+        { type: "anneau", nom: tr("Anneau", "Ring"), fichier: "HorlogeAnneau.qml", icone: "progress_activity", horloge: true },
+        { type: "meteo", nom: tr("Météo", "Weather"), fichier: "WidgetMeteo.qml", icone: "partly_cloudy_day", horloge: false },
+        { type: "systeme", nom: tr("Système", "System"), fichier: "WidgetSysteme.qml", icone: "memory", horloge: false },
+        { type: "musique", nom: tr("Musique", "Music"), fichier: "WidgetMusique.qml", icone: "music_note", horloge: false },
+        { type: "texte", nom: tr("Texte", "Text"), fichier: "WidgetTexte.qml", icone: "title", horloge: false, exemple: tr("Mon texte", "My text") },
+        // « local » : reste sur cet ordinateur, jamais dans un thème partagé
+        { type: "image", nom: tr("Image, GIF", "Image, GIF"), fichier: "WidgetImage.qml", icone: "image", horloge: false, local: true },
+        { type: "commande", nom: tr("Commande", "Command"), fichier: "WidgetCommande.qml", icone: "terminal", horloge: false, local: true, exemple: "uptime -p" },
+        { type: "perso", nom: tr("Personnel", "Custom"), fichier: "", icone: "extension", horloge: false, local: true }
+    ]
+    // Widgets de l'utilisateur : des fichiers QML dans ce dossier
+    readonly property string dossierPerso: config.replace(/[^\/]*$/, "") + "widgets"
+    property var persos: []
+    property var persosRefuses: []
+    function nomPerso(f: string): string { return f.replace(/\.qml$/, "").replace(/[-_]+/g, " "); }
+    readonly property var ajoutables: catalogue.filter(c => c.type !== "perso")
+        .concat(persos.map(f => ({ type: "perso", nom: nomPerso(f), icone: "extension", contenu: f })))
+    function source(w: var): string {
+        if (w.type === "perso")
+            return w.contenu ? `file://${dossierPerso}/${w.contenu}` : "";
+        return modele(w.type)?.fichier ?? "";
+    }
+    function nomDe(w: var): string {
+        return (w.type === "perso" ? nomPerso(w.contenu) : "") || (modele(w.type)?.nom ?? "");
+    }
+    // Noms simples seulement : avec une espace et un accent, Qt plante à la fermeture
+    function contenuValide(w: var): string {
+        const c = typeof w.contenu === "string" ? w.contenu.slice(0, 4000) : "";
+        return w.type === "perso" && !/^[A-Za-z0-9][A-Za-z0-9_-]*\.qml$/.test(c) ? "" : c;
+    }
+    function modele(type: string): var { return catalogue.find(c => c.type === type) ?? null; }
+
+    // ---------- Réglages ----------
+    property var widgets: []
+    property bool heure24: true
+    property var ville: null // { nom, lat, lon }
+    property string fondManuel: ""
+    property bool charge: false
+    property string dernierTexte: ""
+
+    readonly property var ids: widgets.map(w => w.id)
+    function widget(id: string): var { return widgets.find(w => w.id === id) ?? null; }
+    function present(type: string): bool { return widgets.some(w => w.type === type); }
+
+    function borne(v: var, bas: real, haut: real, defaut: real): real {
+        return typeof v === "number" && isFinite(v) ? Math.min(haut, Math.max(bas, v)) : defaut;
+    }
+
+    function normaliser(l: var): var {
+        const vus = {};
+        return (Array.isArray(l) ? l : []).filter(w => w && modele(w.type)).map((w, i) => {
+            let id = typeof w.id === "string" && w.id && !vus[w.id] ? w.id : `n${Date.now()}-${i}`;
+            vus[id] = true;
+            return {
+                id: id, type: w.type,
+                x: borne(w.x, 0, 1, 0.5), y: borne(w.y, 0, 1, 0.5),
+                taille: borne(w.taille, 0.3, 4, 1), opacite: borne(w.opacite, 0.1, 1, 1),
+                police: typeof w.police === "string" ? w.police : "",
+                couleur: /^(auto|accent|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
+                ombre: w.ombre !== false, profondeur: w.profondeur === true,
+                contenu: contenuValide(w), intervalle: Math.round(borne(w.intervalle, 1, 86400, 30))
+            };
+        });
+    }
+
+    function depart(): var {
+        return normaliser([
+            { id: "w1", type: "verrou", x: 0.5, y: 0.2, profondeur: true },
+            { id: "w2", type: "meteo", x: 0.13, y: 0.15 },
+            { id: "w3", type: "systeme", x: 0.88, y: 0.15 }
+        ]);
+    }
+
+    FileView {
+        id: fichier
+
+        path: r.config
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            if (text() === r.dernierTexte)
+                return;
+            let c;
+            try {
+                c = JSON.parse(text());
+            } catch (e) {
+                // Fichier abîmé : on le garde de côté au lieu de l'écraser
+                console.warn("Tokimy : config.json illisible, copie gardée dans config.json.abime");
+                if (!r.charge) {
+                    Quickshell.execDetached(["cp", r.config, r.config + ".abime"]);
+                    r.widgets = r.depart();
+                    r.charge = true;
+                }
+                return;
+            }
+            r.dernierTexte = text();
+            r.widgets = r.normaliser(c.widgets);
+            r.heure24 = c.heure24 !== false;
+            r.ville = c.ville && typeof c.ville.lat === "number" && typeof c.ville.lon === "number" ? c.ville : null;
+            r.fondManuel = typeof c.fond === "string" ? c.fond : "";
+            r.charge = true;
+        }
+        onLoadFailed: {
+            if (r.charge)
+                return;
+            r.widgets = r.depart();
+            r.charge = true;
+            r.premiereFois = true;
+            r.sauver();
+        }
+    }
+
+    Timer { id: sauvegarde; interval: 300; onTriggered: r.ecrire() }
+    function sauver(): void { if (charge) sauvegarde.restart(); }
+    function ecrire(): void {
+        sauvegarde.stop();
+        dernierTexte = JSON.stringify({ version: 1, heure24: heure24, ville: ville, fond: fondManuel, widgets: widgets }, null, 2) + "\n";
+        fichier.setText(dernierTexte);
+    }
+
+    // ---------- Modifications (avec annulation) ----------
+    property var historique: []
+    property string derniereCle: ""
+    property real derniereDate: 0
+
+    // cle : regroupe les petits changements successifs (curseur, glissement) en une seule annulation
+    function appliquer(l: var, cle: string): void {
+        const t = Date.now();
+        if (!cle || cle !== derniereCle || t - derniereDate > 1000)
+            historique = historique.concat([widgets]).slice(-50);
+        derniereCle = cle;
+        derniereDate = t;
+        widgets = l;
+        sauver();
+    }
+    function regler(id: string, valeurs: var): void {
+        appliquer(widgets.map(w => w.id === id ? Object.assign({}, w, valeurs) : w), id + Object.keys(valeurs).join());
+    }
+    function ajouter(type: string, contenu: string): void {
+        const m = modele(type);
+        if (!m)
+            return;
+        const id = `n${Date.now()}`;
+        const decalage = widgets.length % 5 * 0.03;
+        appliquer(widgets.concat(normaliser([{ id: id, type: type, contenu: contenu || m.exemple || "", x: 0.42 + decalage, y: 0.42 + decalage }])), "");
+        selection = id;
+    }
+    function supprimer(id: string): void {
+        appliquer(widgets.filter(w => w.id !== id), "");
+        if (selection === id)
+            selection = "";
+    }
+    function annuler(): void {
+        if (!historique.length)
+            return;
+        widgets = historique[historique.length - 1];
+        historique = historique.slice(0, -1);
+        derniereCle = "";
+        if (!widget(selection))
+            selection = "";
+        sauver();
+    }
+
+    // ---------- Éditeur ----------
+    property bool edition: false
+    property string ecranEdition: ""
+    property string selection: ""
+    property string message: ""
+    onMessageChanged: if (message) effacer.restart()
+    Timer { id: effacer; interval: 6000; onTriggered: r.message = "" }
+
+    function basculerEdition(): void {
+        if (edition) {
+            edition = false;
+            selection = "";
+            ecrire();
+            fichier.waitForJob();
+            // ferme aussi Tokimy s'il masque d'autres widgets, pour les remettre
+            Quickshell.execDetached([commande, "_fin_edition"]);
+        } else {
+            ecranEdition = Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "";
+            if (!Quickshell.screens.some(s => s.name === ecranEdition))
+                ecranEdition = Quickshell.screens[0]?.name ?? "";
+            listerThemes();
+            listerPersos();
+            listerExistants();
+            edition = true;
+        }
+    }
+
+    // ---------- Widgets d'autres programmes, déjà installés ----------
+    readonly property string commande: `${Quickshell.shellDir}/../tokimy`
+    property var existants: []
+    Script { id: existantsProc }
+    function listerExistants(): void {
+        existantsProc.lancer([commande, "existants"], v => { r.existants = v.widgets ?? []; });
+    }
+    // Lance une action (retirer, remettre, masquer, origine) puis relit la liste
+    function agirExistant(action: string, nom: string): void {
+        existantsProc.lancer(["sh", "-c", '"$0" "$@" >/dev/null 2>&1 </dev/null; "$0" existants', commande, action, nom], v => { r.existants = v.widgets ?? []; });
+    }
+    function modifierExistant(nom: string): void {
+        ecrire();
+        fichier.waitForJob();
+        Quickshell.execDetached([commande, "modifier", nom]);
+    }
+
+    // Ferme Tokimy en entier ; la commande relance aussi les widgets masqués
+    function quitter(): void {
+        ecrire();
+        fichier.waitForJob();
+        Quickshell.execDetached([commande, "stop"]);
+    }
+
+    IpcHandler {
+        target: "tokimy"
+        function editer(): void { r.basculerEdition(); }
+        function importer(chemin: string): void { r.importer(chemin); }
+        function ajouter(type: string): void { r.ajouter(type, ""); }
+        function annuler(): void { r.annuler(); }
+        function etat(): string {
+            return JSON.stringify({ edition: r.edition, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
+        }
+    }
+
+    // ---------- Thèmes ----------
+    property var themes: []
+
+    component Script: Process {
+        id: script
+
+        property var fini: null
+        function lancer(commande: var, suite: var): void {
+            running = false;
+            fini = suite;
+            command = commande;
+            running = true;
+        }
+        stdout: StdioCollector {
+            id: sortie
+            onStreamFinished: {
+                let v = null;
+                try { v = JSON.parse(sortie.text); } catch (e) { return; }
+                if (script.fini) script.fini(v);
+            }
+        }
+    }
+
+    Script { id: listeProc }
+    Script { id: themeProc }
+    Script { id: persoProc }
+    function listerPersos(): void {
+        persoProc.lancer(["python3", `${scripts}/theme.py`, "widgets", dossierPerso], v => { r.persos = v.widgets ?? []; r.persosRefuses = v.refuses ?? []; });
+    }
+    function listerThemes(): void {
+        listeProc.lancer(["python3", `${scripts}/theme.py`, "lister", mesThemes, themesFournis], v => { r.themes = v.themes ?? []; });
+    }
+    function exporter(nom: string): void {
+        const propre = nom.trim().replace(/[\/\x00-\x1f]/g, "-").replace(/^\.+/, "");
+        if (!propre)
+            return;
+        if (themes.some(t => t.fichier === `${mesThemes}/${propre}.tokimy`)) {
+            message = tr("Ce nom existe déjà : choisissez-en un autre.", "That name is taken: pick another one.");
+            return;
+        }
+        ecrire();
+        // l'écriture du fichier se termine juste avant le lancement du script
+        fichier.waitForJob();
+        themeProc.lancer(["python3", `${scripts}/theme.py`, "exporter", config, `${mesThemes}/${propre}.tokimy`, propre], v => {
+            r.message = v.ok ? tr("Enregistré : ", "Saved: ") + v.fichier : v.erreur;
+            r.listerThemes();
+        });
+    }
+    function importer(chemin: string): void {
+        themeProc.lancer(["python3", `${scripts}/theme.py`, "lire", chemin], v => {
+            if (!v.ok) {
+                r.message = tr("Thème refusé : ", "Theme rejected: ") + v.erreur;
+                return;
+            }
+            r.selection = "";
+            // un thème ne remplace pas les images, commandes et widgets personnels
+            r.appliquer(r.normaliser(v.widgets.concat(r.widgets.filter(w => r.modele(w.type).local))), "");
+            r.message = tr("Thème appliqué : ", "Theme applied: ") + v.nom;
+        });
+    }
+
+    // ---------- Fond d'écran ----------
+    property string fondTrouve: ""
+    readonly property string fond: fondManuel || fondTrouve
+    property string decoupe: ""
+    property real fondRatio: 16 / 9
+    property var luma: []
+    property var masque: [] // part du sujet dans chaque case, même grille que luma
+    property int gl: 1
+    property int gh: 1
+    property color accentFond: "#b8c4d0"
+    property bool profondeurInstallee: false
+    property bool analyseEnCours: analyseProc.running
+
+    Process {
+        running: true
+        command: ["bash", `${r.scripts}/fond.sh`]
+        stdout: SplitParser { onRead: l => r.fondTrouve = l }
+    }
+    Process {
+        running: true
+        command: ["test", "-x", `${r.donnees}/venv/bin/python`, "-a", "-s", `${r.donnees}/isnet-general-use.onnx`]
+        onExited: code => {
+            r.profondeurInstallee = code === 0;
+            r.pret = true;
+        }
+    }
+    property bool pret: false
+    onPretChanged: analyser()
+    onFondChanged: analyser()
+
+    function analyser(): void {
+        if (!pret || !fond)
+            return;
+        decoupe = "";
+        analyseProc.running = false;
+        analyseProc.command = [profondeurInstallee ? `${donnees}/venv/bin/python` : "python3", `${scripts}/analyse.py`, fond];
+        analyseProc.running = true;
+    }
+    Process {
+        id: analyseProc
+        stdout: SplitParser {
+            onRead: l => {
+                let v;
+                try { v = JSON.parse(l); } catch (e) { return; }
+                if (v.luma) {
+                    r.gl = v.gl;
+                    r.gh = v.gh;
+                    r.fondRatio = v.ratio;
+                    r.accentFond = v.accent;
+                    r.luma = v.luma;
+                }
+                if (v.decoupe !== undefined) {
+                    r.masque = v.masque;
+                    r.decoupe = v.decoupe;
+                }
+            }
+        }
+    }
+
+    // Moyenne d'une grille (0 à 1) sous un rectangle donné en fractions de l'écran
+    function clarte(x: real, y: real, w: real, h: real, ratioEcran: real): real {
+        return moyenne(luma, x, y, w, h, ratioEcran);
+    }
+    function moyenne(grille: var, x: real, y: real, w: real, h: real, ratioEcran: real): real {
+        if (!grille.length)
+            return 0;
+        // même cadrage que PreserveAspectCrop
+        const vx = Math.min(1, ratioEcran / fondRatio), vy = Math.min(1, fondRatio / ratioEcran);
+        const fx = v => (1 - vx) / 2 + Math.min(1, Math.max(0, v)) * vx;
+        const fy = v => (1 - vy) / 2 + Math.min(1, Math.max(0, v)) * vy;
+        const x0 = Math.min(gl - 1, Math.floor(fx(x) * gl)), x1 = Math.max(x0 + 1, Math.ceil(fx(x + w) * gl));
+        const y0 = Math.min(gh - 1, Math.floor(fy(y) * gh)), y1 = Math.max(y0 + 1, Math.ceil(fy(y + h) * gh));
+        let s = 0, n = 0;
+        for (let j = y0; j < Math.min(y1, gh); j++)
+            for (let i = x0; i < Math.min(x1, gl); i++) {
+                s += grille[j * gl + i];
+                n++;
+            }
+        return n ? s / n : 0;
+    }
+
+    // Place où le sujet mord un peu le widget sans le cacher, le plus près possible du haut-centre.
+    // w et h : taille du widget en fractions de l'écran ; autres : rectangles à éviter. Renvoie le centre conseillé.
+    function bonnePlace(w: real, h: real, ratioEcran: real, autres: var): var {
+        let mieux = null;
+        for (let x = Math.max(0.02 + w / 2, 0.1); x <= Math.min(0.98 - w / 2, 0.9) + 0.001; x += 0.02)
+            for (let y = 0.05 + h / 2; y <= 0.95 - h / 2; y += 0.02) {
+                const cache = moyenne(masque, x - w / 2, y - h / 2, w, h, ratioEcran);
+                // un chiffre entièrement caché rend l'heure illisible : on regarde aussi la pire tranche
+                let pire = 0;
+                for (let k = 0; k < 6; k++)
+                    pire = Math.max(pire, moyenne(masque, x - w / 2 + k * w / 6, y - h / 2 + h * 0.25, w / 6, h * 0.65, ratioEcran));
+                let croise = 0;
+                for (const a of autres)
+                    croise += Math.max(0, Math.min(x + w / 2, a.x + a.w) - Math.max(x - w / 2, a.x)) * Math.max(0, Math.min(y + h / 2, a.y + a.h) - Math.max(y - h / 2, a.y)) / (w * h);
+                const cout = Math.abs(x - 0.5) * 0.6 + y * 0.8 + 4 * Math.max(0, cache - 0.2) + 4 * Math.max(0, pire - 0.5) + 1.5 * Math.max(0, 0.06 - cache) + 6 * croise;
+                if (!mieux || cout < mieux.cout)
+                    mieux = { cout: cout, x: x, y: y };
+            }
+        return mieux ? { x: mieux.x, y: mieux.y } : { x: 0.5, y: 0.2 };
+    }
+    property bool premiereFois: false
+
+    // ---------- Couleurs ----------
+    property color accentCaelestia: "transparent"
+    readonly property color accent: accentCaelestia.a > 0 && !fondManuel ? accentCaelestia : accentFond
+
+    FileView {
+        path: `${Quickshell.env("XDG_STATE_HOME") || r.home + "/.local/state"}/caelestia/scheme.json`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { r.accentCaelestia = `#${JSON.parse(text()).colours.primary}`; } catch (e) {}
+        }
+    }
+
+    function nuance(satMax: real, l: real): color {
+        const s = accent.hslSaturation;
+        return Qt.hsla(Math.max(0, accent.hslHue), accent.hslHue < 0 ? 0 : Math.min(s, satMax), l, 1);
+    }
+    function couleur(choix: string, fondClair: bool): color {
+        if (choix === "blanc") return "#ffffff";
+        if (choix === "noir") return "#101014";
+        if (choix === "accent") return nuance(0.9, fondClair ? 0.3 : 0.75);
+        if (choix.startsWith("#")) return choix;
+        return nuance(0.55, fondClair ? 0.14 : 0.92);
+    }
+
+    // ---------- Heure ----------
+    readonly property alias date: horloge.date
+    SystemClock {
+        id: horloge
+        precision: r.present("analogique") || r.present("anneau") ? SystemClock.Seconds : SystemClock.Minutes
+    }
+    readonly property string heures: heure24 ? Qt.formatDateTime(date, "HH") : String(date.getHours() % 12 || 12)
+    readonly property string minutes: Qt.formatDateTime(date, "mm")
+    readonly property string jour: {
+        const s = locale.toString(date, francais ? "dddd d MMMM" : "dddd, MMMM d");
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    // ---------- Météo ----------
+    property var meteo: null
+    property var lieux: []
+    property string etatRecherche: "" // "", "cours", "vide", "erreur"
+    readonly property bool veutMeteo: ville !== null && present("meteo")
+
+    Script { id: meteoProc }
+    Script { id: villeProc }
+    Timer {
+        interval: r.meteo && !r.meteo.cache && !r.meteo.erreur ? 15 * 60000 : 60000
+        running: r.veutMeteo
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserMeteo()
+    }
+    function actualiserMeteo(): void {
+        if (ville)
+            meteoProc.lancer(["python3", `${scripts}/meteo.py`, "prevoir", String(ville.lat), String(ville.lon)], v => { r.meteo = v; });
+    }
+    function chercherVille(nom: string): void {
+        if (!nom.trim())
+            return;
+        etatRecherche = "cours";
+        lieux = [];
+        villeProc.lancer(["python3", `${scripts}/meteo.py`, "chercher", nom.trim()], v => {
+            r.lieux = Array.isArray(v) ? v : [];
+            r.etatRecherche = v.erreur ? "erreur" : r.lieux.length ? "" : "vide";
+        });
+    }
+    function choisirVille(v: var): void {
+        ville = { nom: v.nom, lat: v.lat, lon: v.lon };
+        lieux = [];
+        meteo = null;
+        actualiserMeteo();
+        sauver();
+    }
+
+    // ---------- Système ----------
+    property real cpu: 0
+    property real memoire: 0
+    property real disque: 0
+    property real temperature: 0
+    property var precedent: null
+
+    Process {
+        running: r.present("systeme")
+        command: ["bash", `${r.scripts}/systeme.sh`]
+        stdout: SplitParser {
+            onRead: l => {
+                const v = l.trim().split(/\s+/).map(Number);
+                if (v.length < 6 || v.some(isNaN))
+                    return;
+                const p = r.precedent;
+                if (p && v[0] > p[0])
+                    r.cpu = Math.max(0, 1 - (v[1] - p[1]) / (v[0] - p[0]));
+                r.precedent = v;
+                r.memoire = 1 - v[3] / v[2];
+                r.disque = v[4] / 100;
+                r.temperature = v[5] / 1000;
+            }
+        }
+    }
+
+    // ---------- Musique ----------
+    // Celui qui joue, sinon le dernier qui a joué, sinon un lecteur prêt
+    property var dernierActif: null
+    readonly property var lecteur: {
+        const l = Array.from(Mpris.players.values);
+        return l.find(p => p.isPlaying) ?? (l.includes(dernierActif) ? dernierActif : null) ?? l.find(p => p.canPlay && p.trackTitle) ?? null;
+    }
+    onLecteurChanged: if (lecteur?.isPlaying) dernierActif = lecteur
+    readonly property real progression: lecteur && lecteur.length > 0 ? Math.min(1, lecteur.position / lecteur.length) : 0
+    Timer {
+        interval: 1000
+        running: (r.lecteur?.isPlaying ?? false) && r.present("musique")
+        repeat: true
+        onTriggered: r.lecteur.positionChanged()
+    }
+}

@@ -1,0 +1,359 @@
+import QtQuick
+import Quickshell
+
+Rectangle {
+    id: p
+
+    property bool aGauche: false
+    signal placer
+    property string onglet: "widgets"
+    readonly property var w: Tokimy.widget(Tokimy.selection)
+    function regler(v: var): void { if (w) Tokimy.regler(w.id, v); }
+
+    radius: 18
+    color: "#1f2025"
+    border { width: 1; color: "#3d3f47" }
+
+    component Titre: Txt { color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 15; weight: Font.DemiBold } }
+    component Note: Txt { width: parent?.width ?? 0; wrapMode: Text.Wrap; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 13 } }
+
+    MouseArea { anchors.fill: parent; onWheel: e => e.accepted = true }
+
+    Item {
+        id: tete
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
+        height: 36
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            Image { source: `file://${Quickshell.shellDir}/../tokimy.svg`; width: 34; height: 34; sourceSize { width: 68; height: 68 } }
+            Txt { anchors.verticalCenter: parent.verticalCenter; text: "Tokimy"; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 21; weight: Font.DemiBold } }
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            Btn { icone: p.aGauche ? "chevron_right" : "chevron_left"; onClic: p.aGauche = !p.aGauche }
+            Btn { icone: "undo"; enabled: Tokimy.historique.length > 0; onClic: Tokimy.annuler() }
+            Btn { texte: Tokimy.tr("Terminer", "Done"); actif: true; onClic: Tokimy.basculerEdition() }
+        }
+    }
+    Row {
+        id: onglets
+        anchors { left: tete.left; top: tete.bottom; topMargin: 14 }
+        spacing: 8
+        Repeater {
+            model: [["widgets", "Widgets"], ["existants", Tokimy.tr("Déjà là", "Existing")], ["themes", Tokimy.tr("Thèmes", "Themes")], ["reglages", Tokimy.tr("Réglages", "Settings")]]
+            Btn { required property var modelData; texte: modelData[1]; actif: p.onglet === modelData[0]; onClic: p.onglet = modelData[0] }
+        }
+    }
+
+    Flickable {
+        id: vue
+        anchors { left: tete.left; right: tete.right; top: onglets.bottom; topMargin: 18; bottom: pied.top; bottomMargin: 10 }
+        contentHeight: pages.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Column {
+            id: pages
+            width: vue.width
+
+            // ---------- Widgets ----------
+            Column {
+                visible: p.onglet === "widgets"
+                width: parent.width
+                spacing: 14
+
+                Titre { text: Tokimy.tr("Ajouter", "Add") }
+                Grid {
+                    columns: 4
+                    spacing: 8
+                    Repeater {
+                        model: Tokimy.ajoutables
+                        Rectangle {
+                            id: tuile
+                            required property var modelData
+                            width: (vue.width - 24) / 4
+                            height: 74
+                            radius: 12
+                            color: zone.containsMouse ? "#3d3f47" : "#2c2e35"
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Icone { anchors.horizontalCenter: parent.horizontalCenter; text: tuile.modelData.icone; color: "#f2f2f5"; font.pixelSize: 26 }
+                                Txt { width: tuile.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: tuile.modelData.nom; color: "#c9cad1"; font { family: "Rubik"; pixelSize: 12 } }
+                            }
+                            MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Tokimy.ajouter(tuile.modelData.type, tuile.modelData.contenu ?? "") }
+                        }
+                    }
+                }
+
+                Note {
+                    visible: p.w === null
+                    text: Tokimy.tr("Cliquez sur un widget de l'écran pour le régler. Glissez-le pour le déplacer, utilisez la molette pour changer sa taille.",
+                        "Click a widget on the screen to adjust it. Drag to move it, scroll to resize it.")
+                }
+                Note {
+                    visible: p.w === null
+                    text: Tokimy.tr("Pour ajouter vos propres widgets, mettez des fichiers .qml dans ", "To add your own widgets, put .qml files in ") + Tokimy.dossierPerso.replace(Tokimy.home, "~")
+                }
+                Note {
+                    visible: p.w === null && Tokimy.persosRefuses.length > 0
+                    color: "#ffb4a8"
+                    text: Tokimy.tr("À renommer sans espace ni accent : ", "Rename without spaces or accents: ") + Tokimy.persosRefuses.join(", ")
+                }
+                Btn { visible: p.w === null; icone: "refresh"; texte: Tokimy.tr("Actualiser mes widgets", "Refresh my widgets"); onClic: Tokimy.listerPersos() }
+
+                Column {
+                    visible: p.w !== null
+                    width: parent.width
+                    spacing: 14
+
+                    Item {
+                        width: parent.width
+                        height: 36
+                        Titre { anchors.verticalCenter: parent.verticalCenter; text: p.w ? Tokimy.nomDe(p.w) : "" }
+                        Btn { anchors.right: parent.right; icone: "delete"; texte: Tokimy.tr("Supprimer", "Delete"); onClic: Tokimy.supprimer(p.w.id) }
+                    }
+                    Zone {
+                        readonly property string voulu: p.w?.type === "texte" ? p.w.contenu : ""
+                        visible: p.w?.type === "texte"
+                        width: parent.width
+                        indice: Tokimy.tr("Votre texte", "Your text")
+                        onVouluChanged: if (texte !== voulu) texte = voulu
+                        Component.onCompleted: texte = voulu
+                        onTexteChanged: if (p.w?.type === "texte" && texte !== voulu) p.regler({ contenu: texte })
+                    }
+                    Champ {
+                        id: precis
+                        // appliqué seulement avec Entrée : une commande à moitié tapée ne doit jamais partir
+                        readonly property bool utile: p.w?.type === "image" || p.w?.type === "commande"
+                        readonly property string voulu: utile ? p.w.contenu : ""
+                        readonly property string cible: p.w?.id ?? ""
+                        visible: utile
+                        width: parent.width
+                        indice: p.w?.type === "image" ? "~/Images/photo.png" : "uptime -p"
+                        onVouluChanged: texte = voulu
+                        onCibleChanged: texte = voulu
+                        Component.onCompleted: texte = voulu
+                        onValide: p.regler({ contenu: p.w.type === "image" ? texte.trim().replace(/^file:\/\//, "") : texte })
+                    }
+                    Btn {
+                        visible: precis.utile
+                        enabled: precis.texte !== precis.voulu
+                        icone: "check"
+                        texte: Tokimy.tr("Appliquer", "Apply")
+                        onClic: precis.valide()
+                    }
+                    Titre { visible: p.w?.type === "commande"; text: Tokimy.tr("Relancer toutes les", "Run again every") }
+                    Flow {
+                        visible: p.w?.type === "commande"
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: [[1, "1 s"], [5, "5 s"], [30, "30 s"], [60, "1 min"], [600, "10 min"], [3600, "1 h"]]
+                            Btn { required property var modelData; texte: modelData[1]; actif: p.w?.intervalle === modelData[0]; onClic: p.regler({ intervalle: modelData[0] }) }
+                        }
+                    }
+                    Bascule {
+                        width: parent.width
+                        nom: Tokimy.tr("Effet de profondeur", "Depth effect")
+                        aide: !Tokimy.profondeurInstallee ? Tokimy.tr("À installer avec : tokimy setup-depth", "Install it with: tokimy setup-depth")
+                            : Tokimy.analyseEnCours ? Tokimy.tr("Détourage du fond en cours…", "Cutting out the wallpaper…")
+                            : !Tokimy.decoupe ? Tokimy.tr("Aucun sujet net trouvé dans ce fond d'écran.", "No clear subject found in this wallpaper.")
+                            : Tokimy.tr("Le sujet de la photo passe devant.", "The photo's subject goes in front.")
+                        valeur: p.w?.profondeur ?? false
+                        onChange: v => p.regler({ profondeur: v })
+                    }
+                    Btn {
+                        visible: (p.w?.profondeur ?? false) && Tokimy.decoupe !== ""
+                        icone: "center_focus_strong"
+                        texte: Tokimy.tr("Trouver une bonne place", "Find a good spot")
+                        onClic: p.placer()
+                    }
+                    Bascule { width: parent.width; nom: Tokimy.tr("Ombre", "Shadow"); valeur: p.w?.ombre ?? true; onChange: v => p.regler({ ombre: v }) }
+                    Curseur { width: parent.width; nom: Tokimy.tr("Taille", "Size"); bas: 0.3; haut: 4; valeur: p.w?.taille ?? 1; onChange: v => p.regler({ taille: v }) }
+                    Curseur { width: parent.width; nom: Tokimy.tr("Opacité", "Opacity"); bas: 0.1; haut: 1; valeur: p.w?.opacite ?? 1; onChange: v => p.regler({ opacite: v }) }
+
+                    Titre { text: Tokimy.tr("Couleur", "Color") }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: [["auto", "Auto"], ["accent", "Accent"], ["blanc", Tokimy.tr("Blanc", "White")], ["noir", Tokimy.tr("Noir", "Black")]]
+                            Btn { required property var modelData; texte: modelData[1]; actif: p.w?.couleur === modelData[0]; onClic: p.regler({ couleur: modelData[0] }) }
+                        }
+                    }
+                    Champ {
+                        id: hexa
+                        readonly property string voulu: p.w?.couleur.startsWith("#") ? p.w.couleur : ""
+                        width: parent.width
+                        indice: Tokimy.tr("Autre couleur : #ff8800", "Custom color: #ff8800")
+                        onVouluChanged: texte = voulu
+                        Component.onCompleted: texte = voulu
+                        onTexteChanged: if (/^#[0-9a-fA-F]{6}$/.test(texte) && texte !== voulu) p.regler({ couleur: texte })
+                    }
+
+                    Titre { text: Tokimy.tr("Police", "Font") }
+                    Champ { id: filtre; width: parent.width; indice: Tokimy.tr("Chercher une police", "Search fonts") }
+                    Rectangle {
+                        width: parent.width
+                        height: 190
+                        radius: 10
+                        color: "#17181c"
+                        clip: true
+                        ListView {
+                            anchors { fill: parent; margins: 6 }
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            model: Qt.fontFamilies().filter(f => !/^Material (Symbols|Icons)/.test(f) && f.toLowerCase().includes(filtre.texte.toLowerCase()))
+                            delegate: Rectangle {
+                                id: police
+                                required property string modelData
+                                readonly property bool choisie: (p.w?.police || "Rubik") === modelData
+                                width: ListView.view.width
+                                height: 34
+                                radius: 7
+                                color: choisie ? "#f2f2f5" : survol.containsMouse ? "#2c2e35" : "transparent"
+                                Txt {
+                                    anchors { left: parent.left; right: parent.right; margins: 10; verticalCenter: parent.verticalCenter }
+                                    elide: Text.ElideRight
+                                    text: police.modelData
+                                    color: police.choisie ? "#17181c" : "#f2f2f5"
+                                    font { family: police.modelData; pixelSize: 15 }
+                                }
+                                MouseArea { id: survol; anchors.fill: parent; hoverEnabled: true; onClicked: p.regler({ police: police.modelData }) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- Déjà là ----------
+            Column {
+                visible: p.onglet === "existants"
+                width: parent.width
+                spacing: 14
+
+                Titre { text: Tokimy.tr("Vos autres widgets", "Your other widgets") }
+                Note {
+                    text: Tokimy.existants.length ? Tokimy.tr("Modifier : déplacez, agrandissez ou masquez chaque bloc à la souris. Tokimy se ferme pendant ce temps.", "Edit: move, resize or hide each block with the mouse. Tokimy closes meanwhile.")
+                        : Tokimy.tr("Aucun autre widget Quickshell trouvé sur le bureau.", "No other Quickshell widget found on the desktop.")
+                }
+                Repeater {
+                    model: Tokimy.existants
+                    Rectangle {
+                        id: ex
+                        required property var modelData
+                        width: vue.width
+                        height: contenuEx.height + 28
+                        radius: 12
+                        color: "#2c2e35"
+                        Column {
+                            id: contenuEx
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                            spacing: 12
+                            Titre { width: parent.width; elide: Text.ElideRight; text: ex.modelData.nom }
+                            Note { visible: ex.modelData.retire; text: Tokimy.tr("Supprimé du bureau. Ses fichiers sont gardés.", "Removed from the desktop. Its files are kept.") }
+                            Bascule {
+                                visible: !ex.modelData.retire
+                                width: parent.width
+                                nom: Tokimy.tr("Masquer pendant Tokimy", "Hide while Tokimy is open")
+                                valeur: ex.modelData.masque
+                                onChange: v => Tokimy.agirExistant("masquer", (v ? "+" : "-") + ex.modelData.nom)
+                            }
+                            Flow {
+                                width: parent.width
+                                spacing: 8
+                                Btn { visible: !ex.modelData.retire; actif: true; icone: "open_with"; texte: Tokimy.tr("Modifier", "Edit"); onClic: Tokimy.modifierExistant(ex.modelData.nom) }
+                                Btn { visible: !ex.modelData.retire; icone: "delete"; texte: Tokimy.tr("Supprimer", "Remove"); onClic: Tokimy.agirExistant("retirer", ex.modelData.nom) }
+                                Btn { visible: ex.modelData.retire; actif: true; icone: "undo"; texte: Tokimy.tr("Remettre", "Restore"); onClic: Tokimy.agirExistant("remettre", ex.modelData.nom) }
+                                Btn { visible: ex.modelData.retouche && !ex.modelData.retire; icone: "history"; texte: Tokimy.tr("Comme à l'origine", "Reset"); onClic: Tokimy.agirExistant("origine", ex.modelData.nom) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- Thèmes ----------
+            Column {
+                visible: p.onglet === "themes"
+                width: parent.width
+                spacing: 14
+
+                Titre { text: Tokimy.tr("Enregistrer mon bureau", "Save my desktop") }
+                Champ { id: nomTheme; width: parent.width; indice: Tokimy.tr("Nom du thème", "Theme name"); onValide: Tokimy.exporter(texte) }
+                Btn { icone: "save"; texte: Tokimy.tr("Enregistrer", "Save"); enabled: nomTheme.texte.trim() !== ""; onClic: Tokimy.exporter(nomTheme.texte) }
+                Note { text: Tokimy.tr("Le fichier contient les widgets, leur style et vos textes. Jamais votre ville, votre fond d'écran, vos images, vos commandes ni vos widgets personnels.", "The file holds the widgets, their style and your texts. Never your city, wallpaper, images, commands or custom widgets.") }
+
+                Titre { text: Tokimy.tr("Appliquer un thème", "Apply a theme") }
+                Note { visible: Tokimy.themes.length === 0; text: Tokimy.tr("Aucun thème enregistré.", "No saved themes.") }
+                Repeater {
+                    model: Tokimy.themes
+                    Rectangle {
+                        id: theme
+                        required property var modelData
+                        width: vue.width
+                        height: 54
+                        radius: 12
+                        color: "#2c2e35"
+                        Column {
+                            anchors { left: parent.left; leftMargin: 14; right: appliquer.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            Txt { width: parent.width; elide: Text.ElideRight; text: theme.modelData.nom; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
+                            Txt { text: `${theme.modelData.nombre} widget${theme.modelData.nombre > 1 ? "s" : ""}`; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 12 } }
+                        }
+                        Btn { id: appliquer; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                            texte: Tokimy.tr("Appliquer", "Apply"); onClic: Tokimy.importer(theme.modelData.fichier) }
+                    }
+                }
+                Titre { text: Tokimy.tr("Importer un fichier", "Import a file") }
+                Champ { id: chemin; width: parent.width; indice: "/home/…/theme.tokimy"; onValide: Tokimy.importer(texte.trim().replace(/^~/, Tokimy.home)) }
+                Btn { icone: "download"; texte: Tokimy.tr("Importer", "Import"); enabled: chemin.texte.trim() !== ""; onClic: chemin.valide() }
+            }
+
+            // ---------- Réglages ----------
+            Column {
+                visible: p.onglet === "reglages"
+                width: parent.width
+                spacing: 14
+
+                Bascule { width: parent.width; nom: Tokimy.tr("Heure sur 24 h", "24-hour clock"); valeur: Tokimy.heure24; onChange: v => { Tokimy.heure24 = v; Tokimy.sauver(); } }
+
+                Titre { text: Tokimy.tr("Ville de la météo", "Weather city") }
+                Note { visible: Tokimy.ville !== null; text: Tokimy.tr("Actuelle : ", "Current: ") + (Tokimy.ville?.nom ?? "") }
+                Champ { id: ville; width: parent.width; indice: Tokimy.tr("Nom de la ville, puis Entrée", "City name, then Enter"); onValide: Tokimy.chercherVille(texte) }
+                Btn { icone: "search"; texte: Tokimy.tr("Chercher", "Search"); enabled: ville.texte.trim() !== "" && Tokimy.etatRecherche !== "cours"; onClic: Tokimy.chercherVille(ville.texte) }
+                Note {
+                    visible: Tokimy.etatRecherche !== ""
+                    text: Tokimy.etatRecherche === "cours" ? Tokimy.tr("Recherche…", "Searching…")
+                        : Tokimy.etatRecherche === "vide" ? Tokimy.tr("Aucune ville trouvée.", "No city found.")
+                        : Tokimy.tr("Pas de réponse. Vérifiez la connexion.", "No answer. Check your connection.")
+                }
+                Repeater {
+                    model: Tokimy.lieux
+                    Btn { required property var modelData; width: vue.width; texte: `${modelData.nom}, ${modelData.region}`; clip: true; onClic: Tokimy.choisirVille(modelData) }
+                }
+                Note { text: Tokimy.tr("Les coordonnées de la ville sont envoyées à Open-Meteo, ou à MET Norway en secours.", "The city's coordinates are sent to Open-Meteo, or MET Norway as a fallback.") }
+
+                Titre { text: Tokimy.tr("Fond d'écran", "Wallpaper") }
+                Note { text: Tokimy.fond || Tokimy.tr("Non détecté. Indiquez l'image utilisée.", "Not detected. Enter the image in use.") }
+                Champ {
+                    width: parent.width
+                    indice: Tokimy.tr("Vide = détection automatique", "Empty = detect automatically")
+                    Component.onCompleted: texte = Tokimy.fondManuel
+                    onValide: { Tokimy.fondManuel = texte.trim().replace(/^~/, Tokimy.home); Tokimy.sauver(); }
+                }
+            }
+        }
+    }
+
+    Item {
+        id: pied
+        anchors { left: tete.left; right: tete.right; bottom: parent.bottom; bottomMargin: 14 }
+        height: info.height
+        Note {
+            id: info
+            text: Tokimy.message || Tokimy.tr("Échap : terminer    Ctrl+Q : fermer Tokimy\nCtrl+Z : annuler    Flèches : ajuster", "Esc: done    Ctrl+Q: close Tokimy\nCtrl+Z: undo    Arrows: nudge")
+        }
+    }
+}

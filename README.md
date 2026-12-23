@@ -1,0 +1,114 @@
+# Tokimy
+
+<img src="tokimy.svg" width="128" alt="">
+
+Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet de votre fond d'écran passe devant l'heure, ou devant n'importe quel autre widget.
+
+*Desktop clocks and widgets for Hyprland with a depth effect. The interface is in French or English, depending on `LANG`.*
+
+- 5 horloges : classique, empilée, aiguilles, anneau, en toutes lettres
+- 3 widgets : météo, système, musique
+- vos propres widgets : texte, image ou GIF, résultat d'une commande, fichier QML
+- éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
+- couleurs tirées du fond d'écran, claires ou foncées selon ce qu'il y a derrière
+- thèmes en un seul fichier `.tokimy`
+
+## Installer
+
+Il faut Hyprland, [Quickshell](https://quickshell.org) 0.3 ou plus, Python 3 avec Pillow, et les polices Rubik et Material Symbols Rounded.
+
+```sh
+git clone https://github.com/elvisali029-boop/tokimy.git
+cd tokimy
+./tokimy status        # vérifie ce qui manque
+./tokimy setup-depth   # facultatif : effet de profondeur (171 Mo + dépendances Python)
+./tokimy start
+./tokimy edit
+```
+
+Pour le lancer avec la session, ajoutez `tokimy start` (chemin complet) au démarrage de Hyprland. `tokimy basculer` ouvre ou ferme Tokimy : associez-le à un raccourci clavier.
+
+## Ajouter ses propres widgets
+
+Dans l'éditeur, onglet Widgets :
+
+- **Texte** : ce que vous voulez, sur plusieurs lignes.
+- **Image, GIF** : le chemin d'une image de l'ordinateur (GIF et WebP animés compris).
+- **Commande** : affiche ce qu'écrit une commande, relancée de toutes les secondes à toutes les heures. Exemples : `uptime -p`, `cat ~/notes.txt`, `sensors`. Elle est arrêtée au bout de 30 secondes.
+- **Fichier QML** : pour tout le reste. Placez-le dans `~/.config/tokimy/widgets/`, il apparaît dans l'éditeur. Nom sans espace ni accent ; les tirets s'affichent comme des espaces.
+
+```sh
+mkdir -p ~/.config/tokimy/widgets
+cp exemples/Compte-a-rebours.qml ~/.config/tokimy/widgets/
+```
+
+Un widget QML est un élément visuel ordinaire (pas une fenêtre) qui a sa propre taille. S'il déclare `u` (échelle), `teinte` ou `police`, Tokimy les remplit avec les choix de l'éditeur. Avec `property bool interactif: true`, il reçoit les clics. Après une modification du fichier, relancez Tokimy.
+
+Une commande ou un fichier QML agit avec vos droits : n'ajoutez que ce que vous comprenez.
+
+## Widgets déjà installés
+
+L'onglet « Déjà là » liste les widgets Quickshell posés sur votre bureau (dans `~/.config/quickshell/`). Pour chacun :
+
+- **Modifier** : déplacer, agrandir ou masquer chaque bloc à la souris.
+- **Supprimer** : il ne s'affiche plus, même au démarrage. Rien n'est effacé, **Remettre** le fait revenir.
+- **Comme à l'origine** : enlève toutes les modifications de Tokimy.
+
+Les mêmes actions existent en commandes : `tokimy existants`, `modifier`, `retirer`, `remettre`, `origine`.
+
+Pour modifier un widget, Tokimy ajoute deux lignes marquées « ajouté par Tokimy » à son code et un dossier `tokimy_retouche`. Une copie complète est d'abord gardée dans `~/.local/share/tokimy/sauvegardes/`. Les réglages sont dans `~/.config/tokimy/retouches/`.
+
+Limites : Quickshell seulement (pas conky ni eww), et fenêtres qui couvrent l'écran. Si vous changez beaucoup la structure du widget, ses modifications peuvent s'appliquer au mauvais bloc.
+
+## Masquer d'autres widgets
+
+Si vous avez déjà des widgets Quickshell, Tokimy peut les fermer pendant qu'il est ouvert, puis les relancer quand il se ferme. Quitter l'éditeur ferme alors aussi Tokimy ; `tokimy start` l'affiche sans l'éditeur.
+
+```sh
+./tokimy masquer nom-de-config autre-config   # noms utilisés avec qs -c
+./tokimy masquer --aucun                      # ne plus rien masquer
+```
+
+## Éditeur
+
+| Geste | Effet |
+|---|---|
+| Glisser | déplacer (aimanté au centre) |
+| Molette | changer la taille |
+| Flèches, Maj + flèches | déplacer de 1 ou 10 pixels |
+| Suppr | supprimer |
+| Ctrl + Z | annuler |
+| Échap | terminer (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
+| Ctrl + Q | fermer Tokimy |
+
+## Fond d'écran
+
+Détecté avec Caelestia, awww/swww et hyprpaper. Sinon, indiquez l'image dans Réglages.
+Testé seulement avec Caelestia pour l'instant.
+
+## Thèmes
+
+`tokimy export mon-theme.tokimy` et `tokimy import mon-theme.tokimy`, ou l'onglet Thèmes.
+
+Un thème ne contient que des réglages, jamais de code : tout champ inconnu est ignoré à l'import. La ville, le fond d'écran, les images, les commandes et les widgets personnels ne sont pas exportés. À l'import, ceux que vous avez déjà sont gardés. Vos textes, eux, font partie du thème.
+
+## Vie privée
+
+La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom cherché et les coordonnées partent chez Open-Meteo (ou MET Norway en secours). Le détourage se fait sur votre ordinateur.
+
+## Organisation
+
+- `shell/` : interface Quickshell. `Tokimy.qml` contient l'état, `Hote.qml` place un widget, un fichier par horloge ou widget.
+- `retouche/` : module ajouté aux widgets existants pour les modifier.
+- `scripts/` : fond d'écran, détourage, météo, système, thèmes.
+- Nouveau widget intégré : un fichier QML avec `u` (échelle), `teinte` et `police`, une ligne dans `catalogue` (`Tokimy.qml`) et son type dans `TYPES` (`scripts/theme.py`).
+
+## Participer
+
+Première version, essayée sur un seul ordinateur (CachyOS, Hyprland avec Caelestia) : les retours sur d'autres configurations sont bienvenus. Prévu ensuite : conky, puis une galerie de thèmes.
+
+Travaillez sur une branche et ouvrez une pull request vers `main`.
+
+## Licence
+
+[GPL-3.0](LICENSE)

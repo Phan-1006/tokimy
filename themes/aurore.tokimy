@@ -1,0 +1,28 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Aurore",
+  "widgets": [
+    {
+      "type": "verrou",
+      "x": 0.5,
+      "y": 0.2,
+      "profondeur": true
+    },
+    {
+      "type": "meteo",
+      "x": 0.13,
+      "y": 0.15
+    },
+    {
+      "type": "systeme",
+      "x": 0.88,
+      "y": 0.15
+    },
+    {
+      "type": "musique",
+      "x": 0.14,
+      "y": 0.88
+    }
+  ]
+}

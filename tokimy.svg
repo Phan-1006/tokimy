@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14264f"/><stop offset=".6" stop-color="#1f6f9c"/><stop offset=".8" stop-color="#46c2c0"/><stop offset=".9" stop-color="#0c2440"/></linearGradient>
+    <linearGradient id="corps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4160"/><stop offset="1" stop-color="#22263b"/></linearGradient>
+    <radialGradient id="cadran" cx=".42" cy=".34" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5e6ee"/></radialGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#ciel)"/>
+  <g fill="#fff"><circle cx="46" cy="62" r="3.500"/><circle cx="34" cy="116" r="2.500" opacity=".7"/><circle cx="212" cy="58" r="2.500" opacity=".8"/><circle cx="224" cy="104" r="3.500" opacity=".9"/><circle cx="128" cy="30" r="2.500" opacity=".7"/></g>
+  <!-- oreilles de chat, à la place des cloches du réveil -->
+  <g stroke="#0e1120" stroke-width="7" stroke-linejoin="round" fill="url(#corps)">
+    <path d="M60 108 58 40q0-7 7-3l51 29z"/>
+    <path d="M196 108 198 40q0-7-7-3l-51 29z"/>
+  </g>
+  <path d="M71 78 70 55l20 12zM185 78l1-23-20 12z" fill="#ff9a3c"/>
+  <circle cx="128" cy="130" r="78" fill="url(#corps)" stroke="#0e1120" stroke-width="7"/>
+  <circle cx="128" cy="130" r="60" fill="url(#cadran)"/>
+  <g stroke="#7f97aa" stroke-width="5" stroke-linecap="round"><path d="M128 77v6M181 130h-6M75 130h6"/></g>
+  <!-- yeux de chat, regard malin -->
+  <g fill="#1a1e31"><path d="M88 127q14-5 27 5-1 15-13 15-13 0-14-20z"/><path d="M168 127q-14-5-27 5 1 15 13 15 13 0 14-20z"/></g>
+  <g fill="#fff"><circle cx="105" cy="135" r="3.400"/><circle cx="157" cy="135" r="3.400"/></g>
+  <!-- aiguilles : 2 h -->
+  <g stroke-width="8" stroke-linecap="round"><path d="M128 122V92" stroke="#1a1e31"/><path d="M128 122l21-13" stroke="#ff8a2a"/></g>
+  <circle cx="128" cy="122" r="6.500" fill="#ff8a2a" stroke="#1a1e31" stroke-width="4"/>
+  <!-- sourire en coin et petit croc -->
+  <path d="M139 158l3.500 8 5-9.500z" fill="#fff" stroke="#1a1e31" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M112 156q18 6 40-5" fill="none" stroke="#1a1e31" stroke-width="5" stroke-linecap="round"/>
+  <!-- montagnes devant : l'effet de profondeur -->
+  <path d="M12.800 198 46 176l34 30 28-18 30 22 36-28 28 20 41.200-14A56 56 0 0 1 188 244H68A56 56 0 0 1 12.800 198z" fill="#123a5c"/>
+  <path d="M22 220 62 202l36 24 34-16 38 18 34-20 32 8A56 56 0 0 1 188 244H68A56 56 0 0 1 22 220z" fill="#0c2440"/>
+  <!-- pattes -->
+  <g fill="url(#corps)" stroke="#0e1120" stroke-width="6"><ellipse cx="88" cy="199" rx="18" ry="13"/><ellipse cx="168" cy="196" rx="18" ry="13"/></g>
+  <g stroke="#0e1120" stroke-width="4" stroke-linecap="round"><path d="M83 202v5M93 202v5M163 199v5M173 199v5"/></g>
+</svg>

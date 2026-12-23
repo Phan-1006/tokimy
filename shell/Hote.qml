@@ -1,0 +1,138 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+
+// Place un widget à l'écran et le rend déplaçable dans l'éditeur
+Item {
+    id: hote
+
+    property string wid
+    property bool edition: false
+    property real echelle: 1
+    readonly property var cfg: Tokimy.widget(wid) ?? ({ type: "", x: 0.5, y: 0.5, taille: 1, opacite: 1, police: "", couleur: "auto", ombre: true, profondeur: false, contenu: "", intervalle: 30 })
+    readonly property bool interactif: cfg.type === "musique" || contenu.item?.interactif === true
+    readonly property Region region: Region { item: hote }
+    readonly property bool glisse: souris.drag_
+    readonly property bool aimanteX: glisse && px === 0.5
+    readonly property bool aimanteY: glisse && py === 0.5
+    property real gx: 0
+    property real gy: 0
+    readonly property real px: glisse ? gx : cfg.x
+    readonly property real py: glisse ? gy : cfg.y
+    readonly property bool fondClair: Tokimy.clarte(x / parent.width, y / parent.height, width / parent.width, height / parent.height, parent.width / parent.height) > 0.55
+    signal saisi
+
+    function placer(): void {
+        const W = parent.width, H = parent.height;
+        const autres = Array.from(parent.children).filter(c => c.wid !== undefined && c !== hote)
+            .map(c => ({ x: c.x / W, y: c.y / H, w: c.width / W, h: c.height / H }));
+        Tokimy.regler(wid, Tokimy.bonnePlace(width / W, height / H, W / H, autres));
+    }
+    Connections {
+        target: Tokimy
+        enabled: Tokimy.premiereFois && hote.cfg.profondeur
+        function onDecoupeChanged(): void {
+            if (!Tokimy.decoupe)
+                return;
+            Tokimy.premiereFois = false;
+            hote.placer();
+        }
+    }
+
+    z: cfg.profondeur ? 1 : 3
+    width: vide.visible ? vide.width : contenu.width
+    height: vide.visible ? vide.height : contenu.height
+    x: dedans(parent.width * px, width, parent.width)
+    y: dedans(parent.height * py, height, parent.height)
+    // Reste entier à l'écran, même si le contenu s'allonge (texte de l'heure, prévisions…)
+    function dedans(centre: real, taille: real, place: real): real {
+        const v = centre - taille / 2;
+        return Math.round(taille < place ? Math.min(place - taille, Math.max(0, v)) : v);
+    }
+
+    Loader {
+        id: contenu
+
+        property color teinte: Tokimy.couleur(hote.cfg.couleur, hote.fondClair)
+        Behavior on teinte { ColorAnimation { duration: 250 } }
+
+        opacity: hote.cfg.opacite
+        source: Tokimy.source(hote.cfg)
+        onLoaded: {
+            // un widget personnel peut ne pas avoir toutes ces propriétés
+            const lier = (nom, f) => { if (item[nom] !== undefined) item[nom] = Qt.binding(f); };
+            lier("u", () => hote.echelle * hote.cfg.taille);
+            lier("teinte", () => contenu.teinte);
+            lier("police", () => hote.cfg.police || "Rubik");
+            lier("intervalle", () => hote.cfg.intervalle);
+            if (hote.cfg.type !== "perso")
+                lier("contenu", () => hote.cfg.contenu);
+        }
+        layer.enabled: hote.cfg.ombre
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            // ombre opposée au texte : sombre sous un texte clair, claire sous un texte foncé
+            shadowColor: contenu.teinte.hslLightness > 0.5 ? "#000000" : "#ffffff"
+            shadowOpacity: contenu.teinte.hslLightness > 0.5 ? 0.6 : 0.35
+            shadowBlur: 0.6
+            shadowVerticalOffset: 2
+        }
+    }
+
+    // Dans l'éditeur, un widget vide ou en erreur reste visible pour pouvoir le régler
+    Rectangle {
+        id: vide
+        visible: hote.edition && contenu.width < 1
+        width: motif.width + 32
+        height: 52
+        radius: 12
+        color: "#cc1f2025"
+        Txt {
+            id: motif
+            anchors.centerIn: parent
+            text: `${Tokimy.nomDe(hote.cfg)} : ` + (contenu.status === Loader.Error ? Tokimy.tr("erreur dans le fichier", "error in the file") : Tokimy.tr("rien à afficher", "nothing to show"))
+            color: "#f2f2f5"
+            font { family: "Rubik"; pixelSize: 15 }
+        }
+    }
+
+    MouseArea {
+        id: souris
+
+        property bool drag_: false
+        property point depart
+        property real x0
+        property real y0
+
+        anchors.fill: parent
+        visible: hote.edition
+        cursorShape: drag_ ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        onPressed: e => {
+            Tokimy.selection = hote.wid;
+            hote.saisi();
+            depart = mapToItem(hote.parent, e.x, e.y);
+            x0 = hote.cfg.x;
+            y0 = hote.cfg.y;
+        }
+        onPositionChanged: e => {
+            const p = mapToItem(hote.parent, e.x, e.y);
+            if (!drag_ && Math.hypot(p.x - depart.x, p.y - depart.y) < 4)
+                return;
+            const aimant = (v, taille) => Math.abs(v - 0.5) * taille < 10 ? 0.5 : Math.min(1, Math.max(0, v));
+            hote.gx = aimant(x0 + (p.x - depart.x) / hote.parent.width, hote.parent.width);
+            hote.gy = aimant(y0 + (p.y - depart.y) / hote.parent.height, hote.parent.height);
+            drag_ = true;
+        }
+        onReleased: finir()
+        onCanceled: drag_ = false
+        onWheel: e => {
+            Tokimy.selection = hote.wid;
+            Tokimy.regler(hote.wid, { taille: Math.min(4, Math.max(0.3, hote.cfg.taille * (1 + e.angleDelta.y / 2400))) });
+        }
+        function finir(): void {
+            if (drag_)
+                Tokimy.regler(hote.wid, { x: hote.gx, y: hote.gy });
+            drag_ = false;
+        }
+    }
+}

@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Tokimy : horloges et widgets de bureau avec effet de profondeur.
+set -euo pipefail
+ici="$(dirname "$(readlink -f "$0")")"
+donnees="${XDG_DATA_HOME:-$HOME/.local/share}/tokimy"
+config="${TOKIMY_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/tokimy/config.json}"
+modele_url="https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
+modele_md5="fc16ebd8b0c10d971d3513d564d01e29"
+
+liste="$(dirname "$config")/masquer"                      # configs Quickshell à masquer, une par ligne
+masques="${XDG_RUNTIME_DIR:-/tmp}/tokimy-masques-$UID"    # celles que Tokimy a arrêtées et doit relancer
+
+reglages="$(dirname "$config")"
+configs="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+
+existants() { python3 "$ici/scripts/existants.py" "$@"; }
+echec() {
+    echo "$1" >&2
+    [[ -t 2 ]] || notify-send -a Tokimy Tokimy "$1" 2>/dev/null || true
+    exit 1
+}
+# Lance une action de existants.py ; sort avec son message si elle est refusée
+agir() {
+    local r
+    r="$(existants "$1" "$reglages" "$2")" || echec "$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["erreur"])' "$r" 2>/dev/null || echo "Échec : $1 $2")"
+    reponse="$r"
+}
+retirer_ligne() { # fichier, ligne
+    [[ -f $1 ]] || return 0
+    local reste
+    reste="$(grep -vxF -- "$2" "$1" || true)"
+    if [[ -n $reste ]]; then echo "$reste" > "$1"; else rm -f "$1"; fi
+}
+pid_config() { qs -c "$1" list --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["pid"])' 2>/dev/null; }
+# Attend la vraie fin du processus : sinon, relancé trop tôt, il semble encore ouvert
+arreter_config() {
+    local pid
+    pid="$(pid_config "$1")" || return 1
+    qs kill --pid "$pid" >/dev/null 2>&1 || true
+    for _ in {1..50}; do [[ -d /proc/$pid ]] || return 0; sleep 0.05; done
+}
+lancer_config() { qs -c "$1" ipc show >/dev/null 2>&1 || (cd && qs -c "$1" -d >/dev/null 2>&1); }
+
+tourne() { qs -p "$ici/shell" ipc show >/dev/null 2>&1; }
+pid_tokimy() { qs -p "$ici/shell" list --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["pid"])' 2>/dev/null; }
+
+# Arrête les autres widgets de la liste, seulement ceux qui tournent
+masquer() {
+    [[ -s $liste ]] || return 0
+    local nom pid nouveau=
+    while read -r nom; do
+        [[ -n $nom ]] || continue
+        if arreter_config "$nom"; then
+            grep -qxF -- "$nom" "$masques" 2>/dev/null || echo "$nom" >> "$masques"
+            nouveau=1
+        fi
+    done < "$liste"
+    # Un gardien les relance si Tokimy se ferme autrement que par « stop »
+    if [[ -n $nouveau ]] && pid="$(pid_tokimy)"; then
+        setsid -f "$ici/tokimy" _gardien "$pid" </dev/null >/dev/null 2>&1
+    fi
+}
+restaurer() {
+    local pris="$masques.$$" nom
+    mv "$masques" "$pris" 2>/dev/null || return 0
+    while read -r nom; do
+        # retiré entre-temps depuis Tokimy
+        [[ -e $configs/$nom/shell.qml.retire-par-tokimy && ! -e $configs/$nom/shell.qml ]] && continue
+        lancer_config "$nom" ||
+            echo "Impossible de relancer « $nom »." >&2
+    done < "$pris"
+    rm -f "$pris"
+}
+demarrer() {
+    lancer
+    masquer
+}
+lancer() {
+    tourne && return
+    qs -p "$ici/shell" -d >/dev/null
+    for _ in {1..50}; do tourne && return; sleep 0.1; done
+    echo "Tokimy n'a pas démarré. Détails : qs -p $ici/shell log" >&2
+    exit 1
+}
+aide() {
+    cat <<A
+Usage : tokimy <commande>
+
+  start                 afficher les widgets
+  stop                  les retirer
+  basculer              ouvrir ou fermer (pour un raccourci clavier)
+  masquer [nom…]        masquer ces configs Quickshell tant que Tokimy est ouvert
+                        (sans nom : voir la liste ; --aucun : la vider)
+                        (+nom ou -nom : en ajouter ou en enlever un)
+  existants             lister les widgets Quickshell déjà installés
+  modifier <nom>        les déplacer, agrandir ou masquer à la souris
+  origine <nom>         enlever ces modifications
+  retirer <nom>         ne plus jamais l'afficher (rien n'est effacé)
+  remettre <nom>        le réafficher
+  edit                  ouvrir ou fermer l'éditeur
+  export <fichier>      enregistrer le thème actuel (.tokimy)
+  import <fichier>      appliquer un thème (remplace les widgets actuels)
+  setup-depth           installer l'effet de profondeur (environ 171 Mo + dépendances)
+  status                vérifier l'installation
+A
+}
+case "${1:-aide}" in
+    start) demarrer ;;
+    basculer) if tourne; then exec "$ici/tokimy" stop; else demarrer; fi ;;
+    stop) if tourne; then qs -p "$ici/shell" kill; fi; restaurer ;;
+    masquer)
+        shift
+        if [[ $# -eq 0 ]]; then
+            if [[ -s $liste ]]; then cat "$liste"; else echo "Aucun widget à masquer"; fi
+            exit
+        fi
+        if [[ $1 == [+-]?* && $1 != --* ]]; then
+            nom="${1:1}"
+            [[ $nom =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "Nom invalide : $nom" >&2; exit 2; }
+            retirer_ligne "$liste" "$nom"
+            if [[ $1 == +* ]]; then
+                mkdir -p "$reglages"
+                echo "$nom" >> "$liste"
+                if tourne; then masquer; fi
+            elif grep -qxF -- "$nom" "$masques" 2>/dev/null; then
+                retirer_ligne "$masques" "$nom"
+                lancer_config "$nom"
+            fi
+            exit
+        elif [[ $1 == --aucun ]]; then
+            rm -f "$liste"
+        else
+            for nom in "$@"; do
+                [[ $nom =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "Nom invalide : $nom" >&2; exit 2; }
+            done
+            mkdir -p "$(dirname "$liste")"
+            printf '%s\n' "$@" > "$liste"
+        fi
+        if tourne; then restaurer; masquer; fi ;;
+    existants)
+        noms=()
+        [[ -s $liste ]] && mapfile -t noms < "$liste"
+        existants lister "$reglages" "${noms[@]}" ;;
+    modifier)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        nom="$2"
+        agir preparer "$nom"
+        if tourne; then qs -p "$ici/shell" kill >/dev/null; fi
+        restaurer
+        nouveau=
+        if [[ $reponse == *'"change": true'* ]]; then
+            nouveau=1
+            arreter_config "$nom" || true
+        fi
+        lancer_config "$nom" || echec "Impossible de lancer « $nom »."
+        fond="$(timeout 1 bash "$ici/scripts/fond.sh" | head -1 || true)"
+        for _ in {1..40}; do
+            [[ "$(qs -c "$nom" ipc call tokimy_retouche editer "$fond" 2>/dev/null)" == ok ]] && exit 0
+            sleep 0.15
+        done
+        # rien à modifier : on remet le fichier comme il était
+        if [[ -n $nouveau ]]; then
+            agir origine "$nom"
+            arreter_config "$nom" || true
+            lancer_config "$nom" || true
+        fi
+        echec "Tokimy n'a trouvé aucun bloc modifiable dans « $nom »." ;;
+    origine)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        actif=
+        if arreter_config "$2"; then actif=1; fi
+        agir origine "$2"
+        if [[ -n $actif ]]; then lancer_config "$2"; fi ;;
+    retirer)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        # le numéro du processus d'abord : ensuite, qs ne retrouve plus cette configuration
+        pid="$(pid_config "$2" || true)"
+        agir retirer "$2"
+        if [[ -n $pid ]]; then qs kill --pid "$pid" >/dev/null 2>&1 || true; fi
+        retirer_ligne "$masques" "$2" ;;
+    remettre)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        agir remettre "$2"
+        # masqué tant que Tokimy est ouvert : il reviendra à la fermeture
+        if tourne && grep -qxF -- "$2" "$liste" 2>/dev/null; then
+            grep -qxF -- "$2" "$masques" 2>/dev/null || echo "$2" >> "$masques"
+        else
+            lancer_config "$2"
+        fi ;;
+    _fin_edition) if [[ -s $liste ]]; then exec "$ici/tokimy" stop; fi ;;
+    _gardien)
+        tail --pid="$2" -f /dev/null
+        sleep 1
+        tourne || restaurer ;;
+    edit) demarrer; qs -p "$ici/shell" ipc call tokimy editer ;;
+    export)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        f="$(realpath -m "$2")"; [[ $f == *.tokimy ]] || f="$f.tokimy"
+        python3 "$ici/scripts/theme.py" exporter "$config" "$f" ;;
+    import)
+        [[ $# -ge 2 ]] || { aide; exit 2; }
+        f="$(realpath "$2")"
+        # Si Tokimy tourne, il importe lui-même : on peut alors annuler dans l'éditeur
+        if tourne; then
+            qs -p "$ici/shell" ipc call tokimy importer "$f"
+        else
+            python3 "$ici/scripts/theme.py" importer "$config" "$f"
+        fi ;;
+    setup-depth)
+        mkdir -p "$donnees"
+        [[ -x $donnees/venv/bin/python ]] || python3 -m venv "$donnees/venv"
+        "$donnees/venv/bin/python" -c 'import onnxruntime, PIL, numpy' 2>/dev/null ||
+            "$donnees/venv/bin/python" -m pip install onnxruntime pillow numpy
+        if ! echo "$modele_md5  $donnees/isnet-general-use.onnx" | md5sum -c --status 2>/dev/null; then
+            curl -L --fail -o "$donnees/modele.tmp" "$modele_url"
+            echo "$modele_md5  $donnees/modele.tmp" | md5sum -c --status || { rm -f "$donnees/modele.tmp"; echo "Téléchargement abîmé, réessayez." >&2; exit 1; }
+            mv "$donnees/modele.tmp" "$donnees/isnet-general-use.onnx"
+        fi
+        echo "Profondeur prête. Relancez Tokimy : tokimy stop; tokimy start" ;;
+    status)
+        etat() { if "${@:2}" >/dev/null 2>&1; then echo "ok      $1"; else echo "manque  $1"; fi; }
+        etat "quickshell" command -v qs
+        etat "python-pillow" python3 -c 'import PIL'
+        etat "police Material Symbols Rounded" bash -c 'fc-list | grep "Material Symbols Rounded"'
+        etat "profondeur : moteur" "$donnees/venv/bin/python" -c 'import onnxruntime, PIL, numpy'
+        etat "profondeur : modèle" test -s "$donnees/isnet-general-use.onnx"
+        if tourne; then echo "Tokimy tourne"; else echo "Tokimy est arrêté"; fi ;;
+    -h|--help|help|aide) aide ;;
+    *) aide >&2; exit 2 ;;
+esac

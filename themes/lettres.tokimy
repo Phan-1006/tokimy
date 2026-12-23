@@ -1,0 +1,26 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Lettres",
+  "widgets": [
+    {
+      "type": "mots",
+      "x": 0.16,
+      "y": 0.22,
+      "taille": 1.15,
+      "profondeur": true
+    },
+    {
+      "type": "meteo",
+      "x": 0.87,
+      "y": 0.14,
+      "taille": 0.9
+    },
+    {
+      "type": "musique",
+      "x": 0.86,
+      "y": 0.88,
+      "taille": 0.9
+    }
+  ]
+}
