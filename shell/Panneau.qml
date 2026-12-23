@@ -135,6 +135,64 @@ Rectangle {
                     }
                 }
 
+                // GIF animés de 7TV : un clic l'enregistre, puis l'ajoute (ou remplace l'image choisie)
+                Titre { text: p.w?.type === "image" ? Tokimy.tr("Remplacer par un GIF de 7TV", "Replace with a 7TV GIF") : Tokimy.tr("GIF animés · 7TV", "Animated GIFs · 7TV") }
+                Row {
+                    spacing: 8
+                    Champ { id: septtv; width: vue.width - chercher7tv.width - 8; indice: Tokimy.tr("catJAM, pepe… vide pour les tendances", "catJAM, pepe… empty for trending"); onValide: Tokimy.chercherSeptTV(texte) }
+                    Btn { id: chercher7tv; icone: "search"; texte: septtv.texte.trim() ? Tokimy.tr("Chercher", "Search") : Tokimy.tr("Tendances", "Trending"); enabled: Tokimy.rechercheSeptTV !== "cours"; onClic: septtv.valide() }
+                }
+                Note {
+                    visible: Tokimy.rechercheSeptTV !== "" || Tokimy.septtvEnCours !== ""
+                    text: Tokimy.septtvEnCours ? Tokimy.tr("Téléchargement…", "Downloading…")
+                        : Tokimy.rechercheSeptTV === "cours" ? Tokimy.tr("Recherche…", "Searching…")
+                        : Tokimy.rechercheSeptTV === "vide" ? Tokimy.tr("Aucun GIF animé trouvé.", "No animated GIF found.")
+                        : Tokimy.tr("Pas de réponse de 7TV. Vérifiez la connexion.", "No answer from 7TV. Check your connection.")
+                }
+                Grid {
+                    visible: Tokimy.septtv.length > 0
+                    columns: 4
+                    spacing: 8
+                    Repeater {
+                        model: Tokimy.septtv
+                        Rectangle {
+                            id: emote
+                            required property var modelData
+                            width: (vue.width - 24) / 4
+                            height: 86
+                            radius: 12
+                            color: survol.containsMouse ? "#3d3f47" : "#2c2e35"
+                            opacity: Tokimy.septtvEnCours && Tokimy.septtvEnCours !== modelData.id ? 0.5 : 1
+                            // figée sur une image du milieu (la première est souvent vide), animée seulement au survol
+                            AnimatedImage {
+                                id: apercu7tv
+                                anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+                                width: parent.width - 16
+                                height: 52
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                source: emote.modelData.anime
+                                playing: survol.containsMouse
+                                function figer(): void { if (!playing && status === AnimatedImage.Ready) currentFrame = Math.floor(frameCount / 2); }
+                                onStatusChanged: figer()
+                                onPlayingChanged: figer()
+                            }
+                            Txt { anchors { bottom: parent.bottom; bottomMargin: 6; horizontalCenter: parent.horizontalCenter } width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: emote.modelData.nom; color: "#c9cad1"; font { family: "Rubik"; pixelSize: 11 } }
+                            MouseArea {
+                                id: survol
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                enabled: Tokimy.septtvEnCours === ""
+                                onClicked: {
+                                    const image = p.w?.type === "image" ? p.w : null;
+                                    Tokimy.telechargerSeptTV(emote.modelData.id, chemin => image ? Tokimy.regler(image.id, { contenu: chemin }) : Tokimy.ajouter("image", chemin));
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Note {
                     visible: p.w === null
                     text: Tokimy.tr("Cliquez sur un widget de l'écran pour le régler. Glissez-le pour le déplacer, utilisez la molette pour changer sa taille.",

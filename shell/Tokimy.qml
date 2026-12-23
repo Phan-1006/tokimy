@@ -826,6 +826,29 @@ Singleton {
     onFrancaisChanged: if (veutHudMeteo) actualiserHudMeteo()
     onVilleChanged: if (veutHudMeteo) actualiserHudMeteo()
 
+    // ---------- GIF animés de 7TV : chercher, puis télécharger dans ~/.local/share/tokimy/gifs ----------
+    property var septtv: []
+    property string rechercheSeptTV: "" // "", "cours", "vide", "erreur"
+    property string septtvEnCours: "" // identifiant en train d'être téléchargé
+
+    Script { id: septtvProc }
+    Script { id: septtvTelechargement }
+    function chercherSeptTV(texte: string): void {
+        rechercheSeptTV = "cours";
+        septtvProc.lancer(["python3", `${scripts}/septtv.py`, "chercher", texte.trim()], v => {
+            r.septtv = Array.isArray(v) ? v : [];
+            r.rechercheSeptTV = !Array.isArray(v) ? "erreur" : r.septtv.length ? "" : "vide";
+        });
+    }
+    // suite(chemin) : quoi faire du fichier une fois enregistré
+    function telechargerSeptTV(id: string, suite: var): void {
+        septtvEnCours = id;
+        septtvTelechargement.lancer(["python3", `${scripts}/septtv.py`, "telecharger", id], v => {
+            r.septtvEnCours = "";
+            if (v.chemin) suite(v.chemin); else r.rechercheSeptTV = "erreur";
+        });
+    }
+
     // ---------- GitHub du HUD : le compte connecté à gh, sinon le compte public des Réglages ----------
     property var hudGithub: null
     readonly property bool veutHudGithub: charge && present("hud-github")

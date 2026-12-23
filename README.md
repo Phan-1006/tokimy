@@ -74,7 +74,7 @@ The calendar handles recurring events, skipped and moved occurrences, and time z
 In the editor, *Widgets* tab:
 
 - **Text**: anything you like, on several lines.
-- **Image, GIF**: a file on your computer (animated GIF and WebP work).
+- **Image, GIF**: a file on your computer (animated GIF and WebP work), or a transparent animated emote from [7TV](https://7tv.app): search it in the *Widgets* tab (leave the field empty for trending), one click downloads it to `~/.local/share/tokimy/gifs` and puts it on the desktop. Animated WebP needs `qt6-imageformats`.
 - **Command**: shows what a command prints, refreshed every second to every hour (`uptime -p`, `cat ~/notes.txt`, `sensors`…). It is stopped after 30 seconds.
 - **Conky**: your conky configs, redrawn by Tokimy (see below).
 - **QML file**: for everything else. Put it in `~/.config/tokimy/widgets/` and it shows up in the editor.
@@ -148,6 +148,9 @@ A theme only holds settings, never code. Your city, wallpaper, images, commands,
 | Weather | Nothing until you pick a city, then its name and coordinates (Open-Meteo, MET Norway) |
 | Calendar | Your calendar link goes only to that calendar's server. It stays in `config.json`, is never shown in full and never goes into a theme |
 | GitHub | Your username, to github.com |
+| HUD-style weather | Your city's coordinates to wttr.in, or nothing but your IP address if no city is set (wttr.in then guesses where you are) |
+| HUD-style GitHub | A fixed query through your `gh` login, or your public username if `gh` is not set up |
+| 7TV GIFs | Your searches, to 7tv.io |
 | Upcoming anime | Your searches and followed titles, to AniList |
 | Lyrics | Nothing until you turn them on, then the title, artist, album and length of what is playing, to LRCLIB. Nothing if you have your own `.lrc` file |
 | Gallery and updates | Downloaded from GitHub. Sharing a theme sends its content, texts included |
@@ -166,7 +169,7 @@ Tested so far on CachyOS with Hyprland and Caelestia. Reports from other setups 
 
 Help is welcome on any of these, so open an issue to talk about it first:
 
-- import transparent animated stickers straight from GIF sites
+- more sticker sources besides 7TV
 - deeper integration with the widgets you already have
 - lighter resource use
 - more clock styles (flip, binary…)

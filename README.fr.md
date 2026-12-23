@@ -72,7 +72,7 @@ L'agenda gère les répétitions, les dates sautées ou déplacées et les fusea
 Dans l'éditeur, onglet *Widgets* :
 
 - **Texte** : ce que vous voulez, sur plusieurs lignes.
-- **Image, GIF** : un fichier de l'ordinateur (GIF et WebP animés compris).
+- **Image, GIF** : un fichier de l'ordinateur (GIF et WebP animés compris), ou une emote animée à fond transparent de [7TV](https://7tv.app) : cherchez-la dans l'onglet *Widgets* (champ vide pour les tendances), un clic la télécharge dans `~/.local/share/tokimy/gifs` et la pose sur le bureau. Le WebP animé demande `qt6-imageformats`.
 - **Commande** : ce qu'écrit une commande, relancée de toutes les secondes à toutes les heures (`uptime -p`, `cat ~/notes.txt`, `sensors`…). Elle est arrêtée au bout de 30 secondes.
 - **Conky** : vos configurations conky, redessinées par Tokimy (voir plus bas).
 - **Fichier QML** : pour tout le reste. Placez-le dans `~/.config/tokimy/widgets/`, il apparaît dans l'éditeur. Nom sans espace ni accent ; les tirets s'affichent comme des espaces.
@@ -146,6 +146,9 @@ Un thème ne contient que des réglages, jamais de code. Votre ville, votre fond
 | Météo | Rien tant qu'aucune ville n'est choisie, puis son nom et ses coordonnées (Open-Meteo, MET Norway) |
 | Agenda | L'adresse d'un agenda ne part que vers son serveur. Elle reste dans `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème |
 | GitHub | Votre nom d'utilisateur, vers github.com |
+| Météo style HUD | Les coordonnées de votre ville à wttr.in, ou seulement votre adresse IP si aucune ville n'est choisie (wttr.in devine alors où vous êtes) |
+| GitHub style HUD | Une requête fixe via votre connexion `gh`, ou votre nom public si `gh` n'est pas configuré |
+| GIF 7TV | Vos recherches, à 7tv.io |
 | Sorties anime | Vos recherches et les titres suivis, vers AniList |
 | Paroles | Rien tant qu'elles ne sont pas activées, puis le titre, l'artiste, l'album et la durée de ce qui joue, vers LRCLIB. Rien si vous avez votre propre fichier `.lrc` |
 | Galerie et mises à jour | Téléchargées depuis GitHub. Partager un thème envoie son contenu, textes compris |
@@ -164,7 +167,7 @@ Testé pour l'instant sur CachyOS avec Hyprland et Caelestia. Les retours sur d'
 
 Toute aide est la bienvenue ; ouvrez d'abord une issue pour en parler :
 
-- importer des stickers animés à fond transparent directement depuis les sites de GIF
+- d'autres sources de stickers en plus de 7TV
 - mieux s'intégrer aux widgets que vous avez déjà
 - consommer moins de ressources
 - d'autres styles d'horloge (flip, binaire…)
