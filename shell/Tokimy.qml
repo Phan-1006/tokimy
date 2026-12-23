@@ -48,7 +48,9 @@ Singleton {
         // Style du HUD de bureau de Caelestia, mêmes sources de données
         { type: "hud-meteo", nom: tr("Météo", "Weather"), fichier: "HudMeteo.qml", icone: "partly_cloudy_day", horloge: false, hud: true },
         { type: "hud-taches", nom: tr("À faire", "To-do"), fichier: "HudTaches.qml", icone: "checklist", horloge: false, hud: true },
-        { type: "hud-agenda", nom: "Agenda", fichier: "HudAgenda.qml", icone: "event_note", horloge: false, hud: true }
+        { type: "hud-agenda", nom: "Agenda", fichier: "HudAgenda.qml", icone: "event_note", horloge: false, hud: true },
+        { type: "hud-systeme", nom: tr("Système", "System"), fichier: "HudSysteme.qml", icone: "memory", horloge: false, hud: true },
+        { type: "hud-github", nom: "GitHub", fichier: "HudGithub.qml", icone: "commit", horloge: false, hud: true }
     ]
     // Widgets de l'utilisateur : des fichiers QML dans ce dossier
     readonly property string dossierPerso: config.replace(/[^\/]*$/, "") + "widgets"
@@ -824,6 +826,23 @@ Singleton {
     onFrancaisChanged: if (veutHudMeteo) actualiserHudMeteo()
     onVilleChanged: if (veutHudMeteo) actualiserHudMeteo()
 
+    // ---------- GitHub du HUD : le compte connecté à gh, sinon le compte public des Réglages ----------
+    property var hudGithub: null
+    readonly property bool veutHudGithub: charge && present("hud-github")
+
+    Script { id: hudGithubProc }
+    Timer {
+        interval: r.hudGithub && !r.hudGithub.erreur && !r.hudGithub.cache ? 15 * 60000 : 5 * 60000
+        running: r.veutHudGithub
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: r.actualiserHudGithub()
+    }
+    function actualiserHudGithub(): void {
+        hudGithubProc.lancer(["python3", `${scripts}/github.py`, "activite", githubUtilisateur], v => { r.hudGithub = v; });
+    }
+    onGithubUtilisateurChanged: if (veutHudGithub) actualiserHudGithub()
+
     // ---------- Agenda ----------
     property var agenda: null
     property bool khalDispo: false
@@ -939,9 +958,18 @@ Singleton {
     property real disque: 0
     property real temperature: 0
     property var precedent: null
+    // Pour le widget Système du HUD, calculés comme Caelestia
+    property real memoireUtilisee: 0 // Gio
+    property real memoireTotale: 0
+    property real disqueRacine: 0
+    property real temperatureMax: 0
+    property real recu: 0 // octets par seconde
+    property real envoye: 0
+    property int allume: 0 // secondes
+    property real precedentT: 0
 
     Process {
-        running: r.present("systeme")
+        running: r.present("systeme") || r.present("hud-systeme")
         command: ["bash", `${r.scripts}/systeme.sh`]
         stdout: SplitParser {
             onRead: l => {
@@ -951,10 +979,23 @@ Singleton {
                 const p = r.precedent;
                 if (p && v[0] > p[0])
                     r.cpu = Math.max(0, 1 - (v[1] - p[1]) / (v[0] - p[0]));
+                const t = Date.now(), dt = Math.max(0.2, (t - r.precedentT) / 1000);
+                if (p && p.length >= 12 && v.length >= 12) {
+                    r.recu = Math.max(0, (v[9] - p[9]) / dt);
+                    r.envoye = Math.max(0, (v[10] - p[10]) / dt);
+                }
                 r.precedent = v;
+                r.precedentT = t;
                 r.memoire = 1 - v[3] / v[2];
                 r.disque = v[4] / 100;
                 r.temperature = v[5] / 1000;
+                if (v.length >= 12) {
+                    r.memoireUtilisee = (v[2] - v[3]) / 1048576;
+                    r.memoireTotale = v[2] / 1048576;
+                    r.disqueRacine = v[6] > 0 ? v[7] / v[6] : 0;
+                    r.temperatureMax = v[8] / 1000;
+                    r.allume = v[11];
+                }
             }
         }
     }
