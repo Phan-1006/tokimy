@@ -98,7 +98,9 @@ Supported: text and variables, colors, fonts, bars, graphs, `alignr`, `alignc`, 
 
 The *Existing* tab lists the Quickshell widgets already on your desktop (`~/.config/quickshell/`). For each one you can **edit** it (move, resize or hide blocks with the mouse), **remove** it (nothing is deleted, *restore* brings it back) or **reset** it. A full backup is kept in `~/.local/share/tokimy/sauvegardes/` before any change.
 
-Using a shell that already draws desktop widgets (Caelestia, for example)? Let Tokimy hide them while it runs, so you don't get two layers on top of each other:
+**Caelestia's desktop HUD** (depth clock, weather, to-do, lyrics, now playing, calendar, system, GitHub) is detected too. In *Existing*, *Hide while Tokimy is open* hides it through Caelestia's resource saving mode: its config is never changed, its cutout stops as well (no more two cutouts at once), and everything comes back when Tokimy closes.
+
+Using another shell that draws desktop widgets? Let Tokimy hide them while it runs, so you don't get two layers on top of each other:
 
 ```sh
 tokimy masquer config-name other-config   # names used with qs -c
