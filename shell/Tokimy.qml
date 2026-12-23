@@ -158,7 +158,10 @@ Singleton {
     }
 
     // Dans l'éditeur, tout est un brouillon : rien n'est écrit avant que l'utilisateur applique
-    readonly property string texteActuel: JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, github: githubUtilisateur, animes: animes, fond: fondManuel, widgets: widgets }, null, 2) + "\n"
+    readonly property string texteActuel: texteAvec(widgets)
+    function texteAvec(l: var): string {
+        return JSON.stringify({ version: 1, heure24: heure24, ville: ville, agenda: agendaSources, github: githubUtilisateur, animes: animes, fond: fondManuel, widgets: l }, null, 2) + "\n";
+    }
     property string reference: "" // réglages appliqués
     readonly property bool modifie: edition && texteActuel !== reference
     // ce que les autres écrans continuent d'afficher pendant l'édition
@@ -264,6 +267,7 @@ Singleton {
             historique = [];
             derniereCle = "";
             reference = texteActuel;
+            brouillonId = "";
             edition = true;
         }
     }
@@ -272,25 +276,31 @@ Singleton {
     property var suite: null // commande en attente de sa réponse
     readonly property bool question: edition && suite !== null
     function quitterEdition(commandeSuivante: var): void {
-        if (modifie) {
+        if (modifie && (aGarder || reglagesModifies)) {
             apercu = false;
             suite = commandeSuivante;
-        } else
-            finir(commandeSuivante);
+            return;
+        }
+        // le travail est déjà dans un brouillon enregistré : rien à demander, le bureau reste comme avant
+        if (modifie)
+            revenir();
+        finir(commandeSuivante);
     }
     function repondre(garder: bool): void {
         const s = suite;
         if (garder)
             ecrire();
-        else {
-            lire(JSON.parse(reference));
-            // les données demandées pour le brouillon (autre ville, autre compte…) ne valent plus
-            meteo = github = agenda = null;
-            if (veutMeteo) actualiserMeteo();
-            if (veutGithub) actualiserGithub();
-            if (veutAgenda) actualiserAgenda();
-        }
+        else
+            revenir();
         finir(s);
+    }
+    function revenir(): void {
+        lire(JSON.parse(reference));
+        // les données demandées pour le brouillon (autre ville, autre compte…) ne valent plus
+        meteo = github = agenda = null;
+        if (veutMeteo) actualiserMeteo();
+        if (veutGithub) actualiserGithub();
+        if (veutAgenda) actualiserAgenda();
     }
     // Bouton « Appliquer » : accord donné, on ferme l'éditeur
     function appliquerBrouillon(): void {
@@ -300,10 +310,96 @@ Singleton {
     function finir(commandeSuivante: var): void {
         suite = null;
         edition = false;
+        brouillonId = "";
         selection = "";
         historique = [];
         fichier.waitForJob();
         Quickshell.execDetached(commandeSuivante);
+    }
+
+    // ---------- Brouillons gardés ----------
+    // Des bureaux mis de côté : { id, nom, date, widgets }. Ils restent sur cet ordinateur, commandes et images comprises.
+    property var brouillons: []
+    property string brouillonId: "" // celui qui est ouvert dans l'éditeur
+    readonly property var brouillonOuvert: brouillons.find(b => b.id === brouillonId) ?? null
+    // le travail à l'écran n'est ni sur le bureau, ni dans un brouillon
+    readonly property bool aGarder: edition && JSON.stringify(widgets) !== JSON.stringify(brouillonOuvert ? brouillonOuvert.widgets : appliques)
+    readonly property bool reglagesModifies: edition && texteAvec(appliques) !== reference
+
+    FileView {
+        id: fichierBrouillons
+        path: `${r.donnees}/brouillons.json`
+        printErrors: false
+        onLoaded: {
+            let l;
+            try {
+                l = JSON.parse(text()).brouillons;
+                if (!Array.isArray(l)) throw 0;
+            } catch (e) {
+                Quickshell.execDetached(["cp", path, path + ".abime"]);
+                return;
+            }
+            r.brouillons = l.filter(b => b && typeof b.id === "string" && typeof b.nom === "string")
+                .map(b => ({ id: b.id, nom: b.nom.slice(0, 60), date: Number(b.date) || 0, widgets: r.normaliser(b.widgets) }));
+        }
+    }
+    function noterBrouillons(l: var): void {
+        brouillons = l;
+        fichierBrouillons.setText(JSON.stringify({ version: 1, brouillons: l }, null, 1) + "\n");
+        fichierBrouillons.waitForJob();
+    }
+    function nomLibre(base: string): string {
+        const racine = base.replace(/ \d+$/, ""), pris = nom => brouillons.some(b => b.nom === nom);
+        let n = pris(racine) ? 2 : 1;
+        while (pris(`${racine} ${n}`)) n++;
+        return `${racine} ${n}`;
+    }
+    function creerBrouillon(nom: string, liste: var): string {
+        const id = `b${Date.now()}`;
+        noterBrouillons([{ id: id, nom: nom, date: Date.now(), widgets: liste }].concat(brouillons));
+        return id;
+    }
+    // Met à jour le brouillon ouvert, ou en crée un avec ce qui est à l'écran
+    function garderBrouillon(): void {
+        if (brouillonOuvert)
+            noterBrouillons(brouillons.map(b => b.id === brouillonId ? Object.assign({}, b, { date: Date.now(), widgets: widgets }) : b));
+        else
+            brouillonId = creerBrouillon(nomLibre(tr("Brouillon", "Draft")), widgets);
+        message = tr("Brouillon enregistré : ", "Draft saved: ") + brouillonOuvert.nom;
+    }
+    // Ouvre un brouillon (ou un bureau vide). Le travail en cours n'est jamais perdu : il est mis de côté.
+    function ouvrirBrouillon(id: string): void {
+        let note = "";
+        if (aGarder) {
+            const nom = nomLibre(brouillonOuvert ? brouillonOuvert.nom : tr("Brouillon", "Draft"));
+            creerBrouillon(nom, widgets);
+            note = tr("Votre travail en cours est gardé : ", "Your current work was kept: ") + nom;
+        }
+        selection = "";
+        historique = [];
+        derniereCle = "";
+        widgets = brouillons.find(b => b.id === id)?.widgets ?? [];
+        brouillonId = id;
+        message = note;
+    }
+    function nouveauBrouillon(): void {
+        ouvrirBrouillon("");
+        brouillonId = creerBrouillon(nomLibre(tr("Brouillon", "Draft")), []);
+    }
+    function renommerBrouillon(id: string, nom: string): void {
+        const n = nom.trim().slice(0, 60);
+        if (n)
+            noterBrouillons(brouillons.map(b => b.id === id ? Object.assign({}, b, { nom: n }) : b));
+    }
+    function copierBrouillon(id: string): void {
+        const b = brouillons.find(x => x.id === id);
+        if (b)
+            creerBrouillon(nomLibre(b.nom), b.widgets);
+    }
+    function supprimerBrouillon(id: string): void {
+        noterBrouillons(brouillons.filter(b => b.id !== id));
+        if (brouillonId === id)
+            brouillonId = "";
     }
 
     // ---------- Widgets d'autres programmes, déjà installés ----------
@@ -352,7 +448,7 @@ Singleton {
         function ajouter(type: string): void { r.ajouter(type, ""); }
         function annuler(): void { r.annuler(); }
         function etat(): string {
-            return JSON.stringify({ edition: r.edition, modifie: r.modifie, question: r.question, apercu: r.apercu, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
+            return JSON.stringify({ edition: r.edition, modifie: r.modifie, aGarder: r.aGarder, brouillon: r.brouillonOuvert?.nom ?? "", brouillons: r.brouillons.map(b => `${b.nom}:${b.widgets.length}`), question: r.question, apercu: r.apercu, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
         }
     }
 

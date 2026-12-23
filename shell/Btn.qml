@@ -11,7 +11,8 @@ Rectangle {
 
     Timer { interval: 4000; running: b.attente; onTriggered: b.attente = false }
 
-    implicitWidth: ligne.width + 24
+    readonly property real contenu: ligne.width
+    implicitWidth: contenu + 24
     implicitHeight: 36
     radius: 10
     opacity: enabled ? 1 : 0.4

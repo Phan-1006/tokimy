@@ -12,7 +12,7 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 - 6 widgets : météo, système, musique, agenda, contributions GitHub, sorties anime
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
-- brouillon : le bureau ne change que si vous cliquez sur « Appliquer »
+- brouillons à garder, reprendre et renommer : le bureau ne change que si vous cliquez sur « Appliquer »
 - couleurs tirées du fond d'écran, qui changent avec lui et restent lisibles selon ce qu'il y a derrière
 - galerie de thèmes en ligne, montrés sur votre propre fond d'écran
 - thèmes en un seul fichier `.tokimy`
@@ -120,11 +120,18 @@ Si vous avez déjà des widgets Quickshell, Tokimy peut les fermer pendant qu'il
 | Flèches, Maj + flèches | déplacer de 1 ou 10 pixels |
 | Suppr | supprimer |
 | Ctrl + P | aperçu sans l'éditeur, clic ou Échap pour revenir |
+| Ctrl + S | garder en brouillon |
 | Ctrl + Z | annuler |
 | Échap | fermer l'éditeur (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
 | Ctrl + Q | quitter Tokimy |
 
-Tout ce que vous faites dans l'éditeur est un brouillon. **Appliquer** le met sur le bureau. Si vous fermez sans appliquer, Tokimy demande quoi faire : appliquer, ne pas appliquer ou continuer. C'est pareil quand vous modifiez un widget déjà installé.
+Tout ce que vous faites dans l'éditeur est un brouillon. **Appliquer** le met sur le bureau. Si vous fermez sans appliquer, Tokimy demande quoi faire : appliquer, garder en brouillon, ne pas appliquer ou continuer. C'est pareil quand vous modifiez un widget déjà installé.
+
+### Brouillons
+
+L'onglet **Brouillons** garde autant de bureaux que vous voulez, sans rien changer au vôtre. Chacun est montré en miniature et peut être modifié, renommé, copié ou supprimé. Pour en utiliser un, ouvrez-le puis cliquez sur **Appliquer**.
+
+Si vous ouvrez un brouillon alors qu'un autre travail est en cours, ce travail est mis de côté dans la liste. Un brouillon garde les widgets, images et commandes compris, mais pas les réglages (ville, agenda…). Tout reste dans `~/.local/share/tokimy/brouillons.json`.
 
 ## Couleurs
 

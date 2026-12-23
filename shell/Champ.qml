@@ -5,6 +5,7 @@ Rectangle {
     property alias texte: saisie.text
     property string indice: ""
     signal valide
+    function prendre(): void { saisie.forceActiveFocus(); saisie.selectAll(); }
 
     implicitHeight: 36
     radius: 10
