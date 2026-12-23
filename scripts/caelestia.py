@@ -2,7 +2,7 @@
 """Le HUD de bureau de Caelestia (widgets dans modules/background), s'il est installé.
 
 caelestia.py detecter   -> Caelestia présent, widgets du HUD trouvés, horloge à profondeur, HUD masqué ou non,
-                           GIF de la météo et sa vitesse
+                           GIF de la météo et sa vitesse, GIF de la musique, mascottes au-dessus du lecteur
 
 Rien n'est modifié ici. Pour masquer le HUD pendant que Tokimy est ouvert, la commande tokimy
 passe par le mode « économie de ressources » de Caelestia (fichier d'état resource-saving),
@@ -10,6 +10,7 @@ jamais par sa configuration.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,11 +39,26 @@ def tourne():
         return False
 
 
-def gif(config):
-    """Le GIF animé que le HUD met à côté de la météo (celui de l'écran de session)."""
-    p = config.get("paths", {}).get("sessionGif") or "root:/assets/kurukuru.gif"
+def chemin(config, cle, defaut):
+    """Un fichier de paths dans shell.json, avec la valeur par défaut de Caelestia."""
+    p = config.get("paths", {}).get(cle) or defaut
     p = CAELESTIA / p[6:] if p.startswith("root:/") else Path(os.path.expanduser(p))
     return str(p) if p.is_file() else ""
+
+
+def gif(config):
+    """Le GIF animé que le HUD met à côté de la météo (celui de l'écran de session)."""
+    return chemin(config, "sessionGif", "root:/assets/kurukuru.gif")
+
+
+def mascottes():
+    """Les animations qui dansent au-dessus du lecteur, si Background.qml en déclare (liste « mascots »)."""
+    try:
+        bloc = re.search(r"mascots\s*:\s*\[(.*?)\]", (FOND / "Background.qml").read_text(encoding="utf-8"), re.S)
+    except OSError:
+        return []
+    fichiers = [(FOND / f).resolve() for f in re.findall(r'"([^"]+\.(?:gif|webp))"', bloc.group(1))] if bloc else []
+    return [str(f) for f in fichiers if f.is_file() and CAELESTIA.resolve() in f.parents][:8]
 
 
 def detecter():
@@ -61,7 +77,8 @@ def detecter():
         economie = False
     return {"present": True, "tourne": tourne(), "widgets": widgets, "profondeur": profondeur,
             "economie": economie, "fond": fond.get("enabled", True) is not False,
-            "gif": gif(config), "gif_vitesse": vitesse if isinstance(vitesse, (int, float)) else 0.7}
+            "gif": gif(config), "gif_vitesse": vitesse if isinstance(vitesse, (int, float)) else 0.7,
+            "gif_musique": chemin(config, "mediaGif", "root:/assets/bongocat.gif"), "mascottes": mascottes()}
 
 
 def main():

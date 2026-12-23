@@ -21,10 +21,12 @@ import urllib.parse
 from pathlib import Path
 
 TYPES = {"verrou", "verre", "geante", "empilee", "analogique", "mots", "anneau", "kanji", "anime", "meteo", "systeme", "musique", "agenda", "github", "texte",
-         "hud-meteo", "hud-taches", "hud-agenda", "hud-systeme", "hud-github"}
+         "hud-meteo", "hud-taches", "hud-agenda", "hud-systeme", "hud-github",
+         "hud-musique", "hud-horloge"}
 # Propres à cet ordinateur : jamais exportés, jamais acceptés depuis un thème, gardés à l'import
 LOCAUX = {"image", "commande", "conky", "perso"}
 COULEUR = re.compile(r"auto|accent|fond[1-5]|shell[1-3]|blanc|noir|#[0-9a-fA-F]{6}")
+ANCRE = re.compile(r"centre|haut|bas|gauche|droite|(haut|bas)-(gauche|droite)")
 NOM_QML = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.qml")
 DEPOT = "https://github.com/elvisali029-boop/tokimy"
 MAX_OCTETS, MAX_WIDGETS = 256 * 1024, 40
@@ -68,7 +70,8 @@ def nettoyer(widgets):
             "police": texte(w.get("police"), 100),
             "couleur": c if isinstance(c, str) and COULEUR.fullmatch(c) else "auto",
             "ombre": booleen(w.get("ombre"), True),
-            "profondeur": booleen(w.get("profondeur"), False)})
+            "profondeur": booleen(w.get("profondeur"), False),
+            "ancre": w["ancre"] if isinstance(w.get("ancre"), str) and ANCRE.fullmatch(w["ancre"]) else "centre"})
         if w["type"] == "texte" and isinstance(w.get("contenu"), str):
             propres[-1]["contenu"] = "\n".join(texte(l, 4000) for l in w["contenu"].split("\n"))[:4000]
     return propres
@@ -100,7 +103,7 @@ def lire_theme(chemin):
 def adresse_partage(chemin):
     """Page GitHub « nouveau fichier » déjà remplie. Rien n'est publié avant la validation sur le site."""
     nom, widgets = lire_theme(chemin)
-    defauts = {"taille": 1, "opacite": 1, "police": "", "couleur": "auto", "ombre": True, "profondeur": False}
+    defauts = {"taille": 1, "opacite": 1, "police": "", "couleur": "auto", "ombre": True, "profondeur": False, "ancre": "centre"}
     courts = [{k: round(v, 3) if isinstance(v, float) else v for k, v in w.items() if k != "id" and defauts.get(k) != v} for w in widgets]
     lignes = ",\n".join("    " + json.dumps(w, ensure_ascii=False) for w in courts)
     contenu = ('{\n  "format": "tokimy-theme",\n  "version": 1,\n  "nom": %s,\n  "auteur": "",\n  "widgets": [\n%s\n  ]\n}\n'

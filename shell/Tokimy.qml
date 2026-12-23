@@ -50,7 +50,9 @@ Singleton {
         { type: "hud-taches", nom: tr("À faire", "To-do"), fichier: "HudTaches.qml", icone: "checklist", horloge: false, hud: true },
         { type: "hud-agenda", nom: "Agenda", fichier: "HudAgenda.qml", icone: "event_note", horloge: false, hud: true },
         { type: "hud-systeme", nom: tr("Système", "System"), fichier: "HudSysteme.qml", icone: "memory", horloge: false, hud: true },
-        { type: "hud-github", nom: "GitHub", fichier: "HudGithub.qml", icone: "commit", horloge: false, hud: true }
+        { type: "hud-github", nom: "GitHub", fichier: "HudGithub.qml", icone: "commit", horloge: false, hud: true },
+        { type: "hud-musique", nom: tr("En lecture", "Now playing"), fichier: "HudMusique.qml", icone: "music_note", horloge: false, hud: true },
+        { type: "hud-horloge", nom: tr("Horloge", "Clock"), fichier: "HudHorloge.qml", icone: "schedule", horloge: true, hud: true }
     ]
     // Widgets de l'utilisateur : des fichiers QML dans ce dossier
     readonly property string dossierPerso: config.replace(/[^\/]*$/, "") + "widgets"
@@ -108,6 +110,7 @@ Singleton {
                 police: typeof w.police === "string" ? w.police : "",
                 couleur: /^(auto|accent|fond[1-5]|shell[1-3]|blanc|noir|#[0-9a-fA-F]{6})$/.test(w.couleur) ? w.couleur : "auto",
                 ombre: w.ombre !== false, profondeur: w.profondeur === true,
+                ancre: /^(centre|haut|bas|gauche|droite|(haut|bas)-(gauche|droite))$/.test(w.ancre) ? w.ancre : "centre",
                 contenu: contenuValide(w), intervalle: Math.round(borne(w.intervalle, 1, 86400, 30))
             };
         });
@@ -1034,7 +1037,7 @@ Singleton {
     readonly property real progression: lecteur && lecteur.length > 0 ? Math.min(1, lecteur.position / lecteur.length) : 0
     Timer {
         interval: r.paroles.length ? 200 : 1000
-        running: (r.lecteur?.isPlaying ?? false) && r.present("musique")
+        running: (r.lecteur?.isPlaying ?? false) && (r.present("musique") || r.present("hud-musique"))
         repeat: true
         onTriggered: r.lecteur.positionChanged()
     }
@@ -1042,7 +1045,7 @@ Singleton {
     // Paroles : [[ms, texte], ...], voir scripts/paroles.py
     property var paroles: []
     property string etatParoles: "" // "", "cours", "vide", "erreur"
-    readonly property bool veutParoles: charge && widgets.some(w => w.type === "musique" && w.contenu === "paroles")
+    readonly property bool veutParoles: charge && widgets.some(w => w.type === "musique" && w.contenu === "paroles" || w.type === "hud-musique")
     readonly property string morceau: veutParoles && lecteur?.trackTitle ? [lecteur.trackArtist, lecteur.trackTitle, Math.round(lecteur.length)].join("\n") : ""
     readonly property int ligneParole: {
         const t = (lecteur?.position ?? 0) * 1000 + 150;
