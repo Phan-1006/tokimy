@@ -8,8 +8,8 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 
 ![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
 
-- 5 horloges : classique, empilée, aiguilles, anneau, en toutes lettres
-- 5 widgets : météo, système, musique, agenda, contributions GitHub
+- 6 horloges : classique, empilée, aiguilles, anneau, en toutes lettres, japonaise (kanji à la verticale)
+- 6 widgets : météo, système, musique, agenda, contributions GitHub, sorties anime
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, conky, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
 - aperçu du résultat en un clic
@@ -66,6 +66,12 @@ Les répétitions, les dates sautées, les occurrences déplacées et les fuseau
 ## GitHub
 
 Le widget **GitHub** dessine vos contributions des 26 dernières semaines, aux couleurs du widget (donc du fond d'écran), avec le total de l'année, la série de jours en cours et votre record. Dans Réglages › GitHub, entrez votre nom d'utilisateur : pas de jeton, c'est la même page publique que votre profil. Rafraîchi toutes les heures.
+
+## Pour les otakus
+
+- **Sorties anime** : les prochains épisodes avec le temps restant, à votre heure. Cherchez vos animes dans l'éditeur pour les suivre ; sans liste, le widget montre les sorties les plus attendues.
+- **Japonaise** : l'heure et la date en kanji, à la verticale. Il faut une police japonaise, par exemple Noto Sans CJK.
+- Le thème **Otaku** de la galerie réunit les deux.
 
 ## Conky
 
@@ -144,6 +150,8 @@ Un thème ne contient que des réglages, jamais de code : tout champ inconnu est
 L'adresse d'un agenda est secrète : elle reste dans votre `config.json`, ne s'affiche jamais en entier et n'entre jamais dans un thème. Seul le serveur de l'agenda la reçoit, pour envoyer vos événements, gardés en cache dans `~/.cache/tokimy/agenda/`.
 
 Le widget GitHub n'envoie que votre nom d'utilisateur à github.com ; il n'est pas mis dans les thèmes.
+
+Le widget Sorties anime, s'il est posé, envoie à [AniList](https://anilist.co) vos recherches et la liste des animes suivis ; les affiches viennent aussi de son site. Cette liste ne fait pas partie des thèmes.
 
 La météo n'envoie rien tant qu'aucune ville n'est choisie. Ensuite, le nom cherché et les coordonnées partent chez Open-Meteo (ou MET Norway en secours). La galerie est téléchargée depuis GitHub à l'ouverture de l'éditeur. Partager un thème envoie à GitHub son contenu, textes compris. Le détourage et le choix des couleurs se font sur votre ordinateur.
 

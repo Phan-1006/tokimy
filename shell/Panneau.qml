@@ -185,6 +185,48 @@ Rectangle {
                             Btn { required property var modelData; texte: modelData.nom; actif: p.w?.contenu === modelData.fichier; onClic: p.regler({ contenu: modelData.fichier }) }
                         }
                     }
+                    Column {
+                        visible: p.w?.type === "anime"
+                        width: parent.width
+                        spacing: 10
+                        Titre { text: Tokimy.tr("Animes suivis", "Followed anime") }
+                        Note { visible: Tokimy.animes.length === 0; text: Tokimy.tr("Aucun : le widget montre les sorties les plus attendues. Cherchez un anime pour le suivre.", "None: the widget shows the most awaited episodes. Search for an anime to follow it.") }
+                        Repeater {
+                            model: Tokimy.animes
+                            Item {
+                                id: suivi
+                                required property var modelData
+                                width: vue.width
+                                height: 36
+                                Txt { anchors { left: parent.left; right: oter.left; rightMargin: 8; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: suivi.modelData.titre; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
+                                Btn { id: oter; anchors.right: parent.right; icone: "close"; onClic: Tokimy.suivre(suivi.modelData, false) }
+                            }
+                        }
+                        Champ { id: anime; width: parent.width; indice: Tokimy.tr("Nom de l'anime, puis Entrée", "Anime name, then Enter"); onValide: Tokimy.chercherAnime(texte) }
+                        Btn { icone: "search"; texte: Tokimy.tr("Chercher", "Search"); enabled: anime.texte.trim() !== "" && Tokimy.rechercheAnime !== "cours"; onClic: anime.valide() }
+                        Note {
+                            visible: Tokimy.rechercheAnime !== ""
+                            text: Tokimy.rechercheAnime === "cours" ? Tokimy.tr("Recherche…", "Searching…")
+                                : Tokimy.rechercheAnime === "vide" ? Tokimy.tr("Aucun anime trouvé.", "No anime found.")
+                                : Tokimy.tr("Pas de réponse. Vérifiez la connexion.", "No answer. Check your connection.")
+                        }
+                        Repeater {
+                            model: Tokimy.trouvesAnime.filter(a => !Tokimy.animes.some(x => x.id === a.id))
+                            Item {
+                                id: trouve
+                                required property var modelData
+                                width: vue.width
+                                height: 44
+                                Column {
+                                    anchors { left: parent.left; right: plus.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                    Txt { width: parent.width; elide: Text.ElideRight; text: trouve.modelData.titre; color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 14 } }
+                                    Txt { text: [trouve.modelData.annee || "", trouve.modelData.encours ? Tokimy.tr("en cours", "airing") : ""].filter(t => t).join(", "); visible: text !== ""; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 12 } }
+                                }
+                                Btn { id: plus; anchors { right: parent.right; verticalCenter: parent.verticalCenter } icone: "add"; texte: Tokimy.tr("Suivre", "Follow"); onClic: Tokimy.suivre(trouve.modelData, true) }
+                            }
+                        }
+                        Note { text: Tokimy.tr("Dates fournies par AniList, à votre heure. La recherche et la liste suivie lui sont envoyées.", "Dates from AniList, in your time zone. Searches and the followed list are sent to it.") }
+                    }
                     Titre { visible: p.w?.type === "commande"; text: Tokimy.tr("Relancer toutes les", "Run again every") }
                     Flow {
                         visible: p.w?.type === "commande"

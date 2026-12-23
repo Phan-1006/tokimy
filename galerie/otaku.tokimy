@@ -1,0 +1,11 @@
+{
+  "format": "tokimy-theme",
+  "version": 1,
+  "nom": "Otaku",
+  "auteur": "Tokimy",
+  "widgets": [
+    {"type": "kanji", "x": 0.09, "y": 0.32, "couleur": "fond1", "profondeur": true},
+    {"type": "anime", "x": 0.87, "y": 0.3},
+    {"type": "musique", "x": 0.87, "y": 0.88, "couleur": "fond2"}
+  ]
+}

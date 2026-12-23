@@ -20,7 +20,7 @@ import unicodedata
 import urllib.parse
 from pathlib import Path
 
-TYPES = {"verrou", "empilee", "analogique", "mots", "anneau", "meteo", "systeme", "musique", "agenda", "github", "texte"}
+TYPES = {"verrou", "empilee", "analogique", "mots", "anneau", "kanji", "anime", "meteo", "systeme", "musique", "agenda", "github", "texte"}
 # Propres à cet ordinateur : jamais exportés, jamais acceptés depuis un thème, gardés à l'import
 LOCAUX = {"image", "commande", "conky", "perso"}
 COULEUR = re.compile(r"auto|accent|fond[1-5]|blanc|noir|#[0-9a-fA-F]{6}")
