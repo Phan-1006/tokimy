@@ -15,9 +15,11 @@ ShellRoot {
 
             required property ShellScreen modelData
             readonly property bool edition: Tokimy.edition && Tokimy.ecranEdition === modelData.name
+            readonly property bool apercu: edition && Tokimy.apercu
+            readonly property bool reglage: edition && !apercu
             readonly property real echelle: height / 1080
             property var hotes: ({})
-            readonly property var choisi: edition ? hotes[Tokimy.selection] ?? null : null
+            readonly property var choisi: reglage ? hotes[Tokimy.selection] ?? null : null
 
             function noter(id: string, item: var): void {
                 const h = Object.assign({}, hotes);
@@ -47,7 +49,8 @@ ShellRoot {
                 focus: true
 
                 // Raccourcis de fenêtre : ils marchent même quand un champ de texte a le focus
-                Shortcut { sequence: "Escape"; enabled: win.edition; onActivated: Tokimy.basculerEdition() }
+                Shortcut { sequence: "Escape"; enabled: win.edition; onActivated: win.apercu ? Tokimy.apercu = false : Tokimy.basculerEdition() }
+                Shortcut { sequence: "Ctrl+P"; enabled: win.edition; onActivated: Tokimy.apercu = !Tokimy.apercu }
                 Shortcut { sequence: "Ctrl+Q"; enabled: win.edition; onActivated: Tokimy.quitter() }
 
                 // Un champ qui disparaît (onglet, sélection, éditeur fermé) emporte le focus : on le reprend
@@ -64,7 +67,7 @@ ShellRoot {
                 }
 
                 Keys.onPressed: e => {
-                    if (!win.edition)
+                    if (!win.reglage)
                         return;
                     const w = Tokimy.widget(Tokimy.selection);
                     const pas = (e.modifiers & Qt.ShiftModifier) ? 10 : 1;
@@ -100,7 +103,7 @@ ShellRoot {
                     Hote {
                         required property string modelData
                         wid: modelData
-                        edition: win.edition
+                        edition: win.reglage
                         echelle: win.echelle
                         onSaisi: scene.forceActiveFocus()
                         Component.onCompleted: win.noter(wid, this)
@@ -135,10 +138,34 @@ ShellRoot {
                     Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 8; color: "transparent"; border { width: 1; color: "#80000000" } }
                 }
 
+                // Aperçu : le bureau tel qu'il sera ; un clic ramène l'éditeur
+                MouseArea {
+                    z: 10
+                    anchors.fill: parent
+                    visible: win.apercu
+                    onClicked: Tokimy.apercu = false
+                    Rectangle {
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 }
+                        width: rappel.width + 36
+                        height: 44
+                        radius: 22
+                        color: "#e61f2025"
+                        opacity: 0
+                        Txt { id: rappel; anchors.centerIn: parent; text: Tokimy.tr("Cliquez ou appuyez sur Échap pour revenir", "Click or press Esc to go back"); color: "#f2f2f5"; font { family: "Rubik"; pixelSize: 15 } }
+                        SequentialAnimation on opacity {
+                            running: win.apercu
+                            NumberAnimation { from: 0; to: 1; duration: 200 }
+                            PauseAnimation { duration: 2000 }
+                            NumberAnimation { to: 0; duration: 500 }
+                        }
+                    }
+                }
+
                 Loader {
                     id: panneau
                     z: 6
                     active: win.edition
+                    visible: !win.apercu
                     width: 380
                     height: parent.height - 48
                     y: 24

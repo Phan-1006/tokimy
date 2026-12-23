@@ -12,7 +12,7 @@ Txt {
     property string resultat: ""
     property int code: 0
 
-    text: resultat || (Tokimy.edition && contenu && !proc.running ? Tokimy.tr("La commande n'affiche rien", "The command prints nothing") + (code ? ` (code ${code})` : "") : "")
+    text: resultat || (Tokimy.edition && !Tokimy.apercu && contenu && !proc.running ? Tokimy.tr("La commande n'affiche rien", "The command prints nothing") + (code ? ` (code ${code})` : "") : "")
     color: teinte
     font { family: police; weight: Font.Medium; pixelSize: 24 * u }
 

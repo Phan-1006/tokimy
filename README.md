@@ -6,10 +6,13 @@ Horloges et widgets de bureau pour Hyprland, avec effet de profondeur : le sujet
 
 *Desktop clocks and widgets for Hyprland with a depth effect. The interface is in French or English, depending on `LANG`.*
 
+![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
+
 - 5 horloges : classique, empilée, aiguilles, anneau, en toutes lettres
 - 3 widgets : météo, système, musique
 - vos propres widgets : texte, image ou GIF, résultat d'une commande, fichier QML
 - éditeur à la souris : position, taille, police, couleur, opacité, ombre, profondeur
+- aperçu du résultat en un clic
 - couleurs tirées du fond d'écran, claires ou foncées selon ce qu'il y a derrière
 - thèmes en un seul fichier `.tokimy`
 
@@ -29,6 +32,8 @@ cd tokimy
 Pour le lancer avec la session, ajoutez `tokimy start` (chemin complet) au démarrage de Hyprland. `tokimy basculer` ouvre ou ferme Tokimy : associez-le à un raccourci clavier.
 
 ## Ajouter ses propres widgets
+
+![Heure en toutes lettres, horloge à aiguilles et calendrier fait avec une commande](captures/style.jpg)
 
 Dans l'éditeur, onglet Widgets :
 
@@ -71,12 +76,15 @@ Si vous avez déjà des widgets Quickshell, Tokimy peut les fermer pendant qu'il
 
 ## Éditeur
 
+![L'éditeur ouvert à droite, avec l'horloge sélectionnée](captures/editeur.jpg)
+
 | Geste | Effet |
 |---|---|
 | Glisser | déplacer (aimanté au centre) |
 | Molette | changer la taille |
 | Flèches, Maj + flèches | déplacer de 1 ou 10 pixels |
 | Suppr | supprimer |
+| Ctrl + P | aperçu sans l'éditeur, clic ou Échap pour revenir |
 | Ctrl + Z | annuler |
 | Échap | terminer (les widgets restent, sauf si Tokimy en masque d'autres : il se ferme et les remet) |
 | Ctrl + Q | fermer Tokimy |
@@ -112,3 +120,5 @@ Travaillez sur une branche et ouvrez une pull request vers `main`.
 ## Licence
 
 [GPL-3.0](LICENSE)
+
+Photo des captures : [Cervin au coucher du soleil](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0.

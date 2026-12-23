@@ -18,6 +18,8 @@ Singleton {
     property string derniereCle: ""
     property real derniereDate: 0
     property bool edition: false
+    property bool apercu: false // sans cadres ni barre
+    onEditionChanged: apercu = false
     property string fond: ""
     property var fenetres: [] // fenêtres modifiables ; on modifie la première
     readonly property var fenetreEditee: edition ? fenetres[0] ?? null : null
@@ -91,7 +93,7 @@ Singleton {
         }
         function terminer(): void { r.terminer(); }
         function etat(): string {
-            return JSON.stringify({ edition: r.edition, fenetres: r.fenetres.length, blocs: r.blocs, trouves: r.fenetres[0]?.resume() ?? [] });
+            return JSON.stringify({ edition: r.edition, apercu: r.apercu, fenetres: r.fenetres.length, blocs: r.blocs, trouves: r.fenetres[0]?.resume() ?? [] });
         }
     }
 }

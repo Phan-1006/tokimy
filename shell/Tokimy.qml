@@ -194,6 +194,8 @@ Singleton {
 
     // ---------- Éditeur ----------
     property bool edition: false
+    property bool apercu: false // éditeur ouvert, mais sans panneau ni cadres
+    onEditionChanged: apercu = false
     property string ecranEdition: ""
     property string selection: ""
     property string message: ""
@@ -247,10 +249,11 @@ Singleton {
         target: "tokimy"
         function editer(): void { r.basculerEdition(); }
         function importer(chemin: string): void { r.importer(chemin); }
+        function apercu(): void { if (r.edition) r.apercu = !r.apercu; }
         function ajouter(type: string): void { r.ajouter(type, ""); }
         function annuler(): void { r.annuler(); }
         function etat(): string {
-            return JSON.stringify({ edition: r.edition, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
+            return JSON.stringify({ edition: r.edition, apercu: r.apercu, selection: r.selection, message: r.message, fond: r.fond, decoupe: r.decoupe, widgets: r.widgets });
         }
     }
 

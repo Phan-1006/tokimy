@@ -350,10 +350,12 @@ Rectangle {
     Item {
         id: pied
         anchors { left: tete.left; right: tete.right; bottom: parent.bottom; bottomMargin: 14 }
-        height: info.height
+        height: info.height + 46
+        Btn { width: parent.width; icone: "visibility"; texte: Tokimy.tr("Aperçu", "Preview"); onClic: Tokimy.apercu = true }
         Note {
             id: info
-            text: Tokimy.message || Tokimy.tr("Échap : terminer    Ctrl+Q : fermer Tokimy\nCtrl+Z : annuler    Flèches : ajuster", "Esc: done    Ctrl+Q: close Tokimy\nCtrl+Z: undo    Arrows: nudge")
+            anchors.bottom: parent.bottom
+            text: Tokimy.message || Tokimy.tr("Échap : terminer    Ctrl+Q : fermer Tokimy\nCtrl+P : aperçu    Ctrl+Z : annuler    Flèches : ajuster", "Esc: done    Ctrl+Q: close Tokimy\nCtrl+P: preview    Ctrl+Z: undo    Arrows: nudge")
         }
     }
 }

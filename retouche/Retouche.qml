@@ -23,7 +23,7 @@ Item {
     onHeightChanged: decouverte.restart()
     Connections { target: o.parent; function onChildrenChanged(): void { if (!o.edition) decouverte.restart(); } }
     Timer { id: decouverte; interval: 40; running: true; onTriggered: o.decouvrir() }
-    Connections { target: Etat; function onBlocsChanged(): void { o.appliquer(); } }
+    Connections { target: Etat; function onBlocsChanged(): void { o.appliquer(); } function onApercuChanged(): void { o.appliquer(); } }
 
     // Sans nos propres éléments ni ceux que Qt ajoute pour dessiner un effet
     function vrais(item: var): var {
@@ -87,7 +87,7 @@ Item {
                 b.echelle.xScale = b.echelle.yScale = v.k;
             }
             if (v.cache) {
-                b.item.opacity = edition ? 0.25 : 0;
+                b.item.opacity = edition && !Etat.apercu ? 0.25 : 0;
                 b.item.enabled = false;
                 b.masque = true;
             } else if (b.masque) {
@@ -186,11 +186,12 @@ Item {
             readonly property var bloc: o.blocs[o.choisi] ?? null
             readonly property var valeurs: { Etat.blocs; return bloc ? Etat.bloc(bloc.cle) : null; }
             function regler(v: var): void { if (bloc) Etat.regler(bloc.cle, v); }
-            function bouger(dx: real, dy: real): void { if (bloc) regler({ x: valeurs.x + dx / o.width, y: valeurs.y + dy / o.height }); }
+            function bouger(dx: real, dy: real): void { if (bloc && !Etat.apercu) regler({ x: valeurs.x + dx / o.width, y: valeurs.y + dy / o.height }); }
 
-            Shortcut { sequence: "Escape"; onActivated: Etat.terminer() }
+            Shortcut { sequence: "Escape"; onActivated: Etat.apercu ? Etat.apercu = false : Etat.terminer() }
+            Shortcut { sequence: "Ctrl+P"; onActivated: Etat.apercu = !Etat.apercu }
             Shortcut { sequence: "Ctrl+Z"; onActivated: Etat.annuler() }
-            Shortcut { sequence: "Delete"; onActivated: if (ed.bloc) ed.regler({ cache: !ed.valeurs.cache }) }
+            Shortcut { sequence: "Delete"; onActivated: if (ed.bloc && !Etat.apercu) ed.regler({ cache: !ed.valeurs.cache }) }
             Repeater {
                 model: [["Left", -1, 0], ["Right", 1, 0], ["Up", 0, -1], ["Down", 0, 1]]
                 Item {
@@ -200,7 +201,11 @@ Item {
                 }
             }
 
-            MouseArea { anchors.fill: parent; onClicked: o.choisi = -1; onWheel: e => e.accepted = true }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: if (Etat.apercu) Etat.apercu = false; else o.choisi = -1
+                onWheel: e => e.accepted = true
+            }
 
             Repeater {
                 model: o.blocs.length
@@ -210,7 +215,7 @@ Item {
                     readonly property var b: o.blocs[index]
                     readonly property var z_: { o.tic; return o.zone(b); }
                     readonly property bool pris: o.choisi === index
-                    visible: (b?.item?.visible ?? false) && z_.width > 1 && z_.height > 1
+                    visible: !Etat.apercu && (b?.item?.visible ?? false) && z_.width > 1 && z_.height > 1
                     x: z_.x - 8; y: z_.y - 8; width: z_.width + 16; height: z_.height + 16
                     radius: 10
                     color: "transparent"
@@ -245,6 +250,7 @@ Item {
             }
 
             Rectangle {
+                visible: !Etat.apercu
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
                 width: barre.width + 32
                 height: barre.height + 28
@@ -269,6 +275,7 @@ Item {
                         Bouton { enabled: ed.bloc !== null; texte: ed.valeurs?.cache ? Etat.tr("Remettre", "Show") : Etat.tr("Masquer", "Hide"); onClic: ed.regler({ cache: !ed.valeurs.cache }) }
                         Bouton { enabled: ed.bloc !== null; texte: Etat.tr("Comme à l'origine", "Reset"); onClic: Etat.reinitialiser(ed.bloc.cle) }
                         Bouton { enabled: Etat.historique.length > 0; texte: Etat.tr("Annuler", "Undo"); onClic: Etat.annuler() }
+                        Bouton { texte: Etat.tr("Aperçu", "Preview"); onClic: Etat.apercu = true }
                         Bouton { fort: true; texte: Etat.tr("Terminer", "Done"); onClic: Etat.terminer() }
                     }
                 }
