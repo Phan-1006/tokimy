@@ -469,6 +469,29 @@ Rectangle {
                 width: parent.width
                 spacing: 14
 
+                // ---------- HUD de Caelestia ----------
+                Column {
+                    visible: CaelestiaHud.present
+                    width: parent.width
+                    spacing: 10
+                    Component.onCompleted: CaelestiaHud.detecter()
+                    Titre { text: Tokimy.tr("HUD de Caelestia", "Caelestia HUD") }
+                    Note {
+                        text: Tokimy.tr("Sur votre bureau : ", "On your desktop: ") + (CaelestiaHud.etat.widgets ?? []).map(w => CaelestiaHud.nom(w)).join(", ") + "."
+                    }
+                    Bascule {
+                        width: parent.width
+                        nom: Tokimy.tr("Masquer pendant Tokimy", "Hide while Tokimy is open")
+                        aide: Tokimy.tr("Par le mode économie de ressources de Caelestia : sa configuration n'est pas modifiée, et le HUD revient quand Tokimy se ferme. Son détourage s'arrête aussi.", "Through Caelestia's resource saving mode: its config isn't changed, and the HUD comes back when Tokimy closes. Its cutout stops too.")
+                        valeur: CaelestiaHud.masque
+                        onChange: v => CaelestiaHud.masquer(v)
+                    }
+                    Note {
+                        visible: CaelestiaHud.etat.economie === true && !CaelestiaHud.masque
+                        text: Tokimy.tr("Caelestia est déjà en économie de ressources : son HUD est masqué.", "Caelestia is already in resource saving mode: its HUD is hidden.")
+                    }
+                }
+
                 Titre { text: Tokimy.tr("Vos autres widgets", "Your other widgets") }
                 Note {
                     text: Tokimy.existants.length ? Tokimy.tr("Modifier : déplacez, agrandissez ou masquez chaque bloc à la souris. Tokimy se ferme pendant ce temps.", "Edit: move, resize or hide each block with the mouse. Tokimy closes meanwhile.")

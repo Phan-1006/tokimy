@@ -96,7 +96,9 @@ Gérés : textes et variables, couleurs, polices, barres, graphiques, `alignr`, 
 
 L'onglet *Déjà là* liste les widgets Quickshell posés sur votre bureau (`~/.config/quickshell/`). Pour chacun : **Modifier** (déplacer, agrandir ou masquer chaque bloc à la souris), **Supprimer** (rien n'est effacé, **Remettre** le fait revenir) ou **Comme à l'origine**. Une copie complète est gardée dans `~/.local/share/tokimy/sauvegardes/` avant toute modification. Les mêmes actions existent en commandes : `tokimy existants`, `modifier`, `retirer`, `remettre`, `origine`.
 
-Votre shell dessine déjà des widgets de bureau (Caelestia, par exemple) ? Laissez Tokimy les masquer pendant qu'il est ouvert, pour ne pas avoir deux couches l'une sur l'autre :
+**Le HUD de bureau de Caelestia** (horloge à profondeur, météo, à faire, paroles, lecture en cours, agenda, système, GitHub) est aussi repéré. Dans *Déjà là*, *Masquer pendant Tokimy* le masque par le mode économie de ressources de Caelestia : sa configuration n'est jamais modifiée, son détourage s'arrête aussi (plus de double détourage), et tout revient quand Tokimy se ferme.
+
+Un autre shell dessine des widgets de bureau ? Laissez Tokimy les masquer pendant qu'il est ouvert, pour ne pas avoir deux couches l'une sur l'autre :
 
 ```sh
 tokimy masquer nom-de-config autre-config   # noms utilisés avec qs -c
