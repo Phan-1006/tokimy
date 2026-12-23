@@ -110,7 +110,8 @@ Rectangle {
                     width: parent.width
                     spacing: 8
                     Repeater {
-                        model: [["discret", Tokimy.tr("Discret", "Subtle")], ["vif", Tokimy.tr("Une couleur", "One color")], ["multi", Tokimy.tr("Multicolore", "Multicolor")]]
+                        model: (Tokimy.shellNom ? [["shell", Tokimy.tr(`Thème ${Tokimy.shellNom}`, `${Tokimy.shellNom} theme`)]] : [])
+                            .concat([["discret", Tokimy.tr("Discret", "Subtle")], ["vif", Tokimy.tr("Une couleur", "One color")], ["multi", Tokimy.tr("Multicolore", "Multicolor")]])
                         Btn { required property var modelData; texte: modelData[1]; actif: Tokimy.accorde(modelData[0]); onClic: Tokimy.accorder(modelData[0]) }
                     }
                 }
@@ -264,6 +265,25 @@ Rectangle {
                         Repeater {
                             model: [["auto", "Auto"], ["accent", "Accent"], ["blanc", Tokimy.tr("Blanc", "White")], ["noir", Tokimy.tr("Noir", "Black")]]
                             Btn { required property var modelData; texte: modelData[1]; actif: p.w?.couleur === modelData[0]; onClic: p.regler({ couleur: modelData[0] }) }
+                        }
+                    }
+                    Row {
+                        visible: Tokimy.shellPalette.length > 0
+                        spacing: 10
+                        Txt { anchors.verticalCenter: parent.verticalCenter; text: Tokimy.shellNom; color: "#a9abb5"; font { family: "Rubik"; pixelSize: 13 } }
+                        Repeater {
+                            model: Tokimy.shellPalette.length
+                            Rectangle {
+                                id: pastilleShell
+                                required property int index
+                                readonly property string choix: `shell${index + 1}`
+                                width: 32
+                                height: 32
+                                radius: 16
+                                color: Tokimy.couleur(choix, p.clarteFond)
+                                border { width: p.w?.couleur === choix ? 3 : 1; color: p.w?.couleur === choix ? "#f2f2f5" : "#3d3f47" }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.regler({ couleur: pastilleShell.choix }) }
+                            }
                         }
                     }
                     Row {
@@ -522,6 +542,12 @@ Rectangle {
                 width: parent.width
                 spacing: 14
 
+                Titre { text: Tokimy.tr("Langue", "Language") }
+                Row {
+                    spacing: 8
+                    Btn { texte: "English"; actif: !Tokimy.francais; onClic: Installation.choisirLangue("en") }
+                    Btn { texte: "Français"; actif: Tokimy.francais; onClic: Installation.choisirLangue("fr") }
+                }
                 Bascule { width: parent.width; nom: Tokimy.tr("Heure sur 24 h", "24-hour clock"); valeur: Tokimy.heure24; onChange: v => { Tokimy.heure24 = v; Tokimy.sauver(); } }
 
                 // ---------- Mises à jour et modèle de profondeur ----------
