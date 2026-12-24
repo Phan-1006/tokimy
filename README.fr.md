@@ -14,7 +14,7 @@ le sujet de votre fond d'écran passe devant l'heure.
 ![Quickshell 0.3+](https://img.shields.io/badge/Quickshell-0.3%2B-8a7cff)
 ![Contributions bienvenues](https://img.shields.io/badge/PR-bienvenues-brightgreen)
 
-![Horloge derrière une montagne, avec la météo et le système](captures/horloge.jpg)
+![Widgets Tokimy dans le style du HUD de Caelestia sur un fond animé de ville la nuit : météo, à faire, paroles, musique, horloge, agenda, système et GitHub](captures/hud-city.webp)
 
 </div>
 
@@ -32,6 +32,12 @@ Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horlog
 - **Galerie de thèmes** montrés sur *votre* fond d'écran, et thèmes en un seul fichier `.tokimy` à partager
 - **Fait bon ménage avec l'existant** : modifiez ou masquez les widgets Quickshell déjà sur votre bureau
 - **Dans le menu des applications, mises à jour depuis l'interface** : plus de terminal après l'installation
+
+<p align="center">
+  <img src="captures/horloge.jpg" width="49%" alt="Horloge derrière une montagne, avec la météo et le système">
+  <img src="captures/hud-profondeur.jpg" width="49%" alt="La disposition du HUD de Caelestia sur un fond d'astronaute, l'astronaute devant l'horloge">
+</p>
+<p align="center"><sub>Effet de profondeur : la montagne et l'astronaute passent devant l'heure.</sub></p>
 
 ## Installer
 
@@ -105,6 +111,8 @@ L'onglet *Déjà là* liste les widgets Quickshell posés sur votre bureau (`~/.
 
 Rien n'est modifié dans Caelestia, et le HUD est masqué pendant ce temps. Le résultat arrive en brouillon : déplacez ce que vous voulez, puis *Appliquer*. La même disposition est dans la galerie sous le nom **Caelestia HUD**.
 
+![L'éditeur sur un fond animé, avec les widgets du style HUD de Caelestia et la recherche 7TV dans le panneau](captures/editeur-hud.jpg)
+
 Un widget peut maintenant être **ancré** par un coin ou un bord plutôt que par son centre : il grandit alors dans l'autre sens, comme dans le HUD. Une liste à faire s'allonge vers le bas, et le lecteur grandit vers le haut quand les paroles apparaissent.
 
 Un autre shell dessine des widgets de bureau ? Laissez Tokimy les masquer pendant qu'il est ouvert, pour ne pas avoir deux couches l'une sur l'autre :
@@ -137,6 +145,8 @@ Tout ce que vous faites dans l'éditeur est un **brouillon**. **Appliquer** le m
 Par défaut, les widgets prennent le **thème de couleurs du shell** : celui de Caelestia, ou de pywal/wallust (`~/.cache/wal/colors.json`), et le suivent quand il change. Tokimy tire aussi jusqu'à cinq teintes du fond d'écran. **Accorder au fond d'écran** applique un style à tout le bureau (*Thème Caelestia*, *Discret*, *Une couleur* ou *Multicolore*), ou choisissez une pastille pour un seul widget. Quand le fond change, les couleurs suivent, chacune éclaircie ou assombrie pour rester lisible.
 
 Le fond d'écran est détecté avec Caelestia, awww/swww et hyprpaper. Sinon, indiquez l'image dans *Réglages*.
+
+**Les fonds animés** (GIF ou WebP, joués par Caelestia ou awww) marchent aussi : les widgets restent par-dessus pendant que le fond bouge, et l'éditeur le joue aussi. L'effet de profondeur demande une image fixe : il est coupé sur un fond animé.
 
 ## Thèmes et galerie
 
@@ -205,7 +215,7 @@ Gardons Tokimy respectueux des machines : rien ne change sur le bureau sans « A
 
 Créé par [Iro007](https://github.com/elvisali029-boop), avec [tous les contributeurs](https://github.com/elvisali029-boop/tokimy/graphs/contributors).
 
-Construit avec [Quickshell](https://quickshell.org) et [Hyprland](https://hyprland.org). Modèle de détourage : IS-Net, via [rembg](https://github.com/danielgatis/rembg). Météo : [Open-Meteo](https://open-meteo.com) et [MET Norway](https://api.met.no). Anime : [AniList](https://anilist.co). Photo des captures : [Cervin au coucher du soleil](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0.
+Construit avec [Quickshell](https://quickshell.org) et [Hyprland](https://hyprland.org). Modèle de détourage : IS-Net, via [rembg](https://github.com/danielgatis/rembg). Météo : [Open-Meteo](https://open-meteo.com) et [MET Norway](https://api.met.no). Anime : [AniList](https://anilist.co). Photo des captures : [Cervin au coucher du soleil](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0. Captures du style HUD de Caelestia : fonds d'écran d'Atheon (une ville la nuit, animée, et un astronaute [venu de wallhaven](https://wallhaven.cc/w/g8dm6e)) ; les droits sont à leurs artistes. Les tâches, l'agenda, le morceau et les paroles visibles sont inventés pour la démo.
 
 ## Licence
 
