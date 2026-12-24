@@ -14,7 +14,7 @@ the subject of your wallpaper passes in front of the time.
 ![Quickshell 0.3+](https://img.shields.io/badge/Quickshell-0.3%2B-8a7cff)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
-![A clock behind a mountain, with weather and system widgets](captures/horloge.jpg)
+![Tokimy widgets in the Caelestia HUD style on an animated night city wallpaper: weather, to-do, lyrics, music, clock, calendar, system and GitHub](captures/hud-city.webp)
 
 </div>
 
@@ -32,6 +32,12 @@ Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a 
 - **Theme gallery** previewed on *your* wallpaper, and one-file `.tokimy` themes to share
 - **Plays well with what you have**: edit or hide the Quickshell widgets already on your desktop
 - **App menu entry and in-app updates**: no terminal needed after installing
+
+<p align="center">
+  <img src="captures/horloge.jpg" width="49%" alt="A clock behind a mountain, with weather and system widgets">
+  <img src="captures/hud-profondeur.jpg" width="49%" alt="The Caelestia HUD layout on an astronaut wallpaper, the astronaut in front of the clock">
+</p>
+<p align="center"><sub>Depth effect: the mountain and the astronaut pass in front of the time.</sub></p>
 
 ## Quick start
 
@@ -102,6 +108,8 @@ The *Existing* tab lists the Quickshell widgets already on your desktop (`~/.con
 
 **Rebuild it in Tokimy, in one click.** *Existing* → *Rebuild this desktop in Tokimy* recreates the HUD with Tokimy widgets of the same style (section *Caelestia HUD style* in *Widgets*): same spots to the pixel, same colors, same shadows, and the same data: `~/.config/desktop-todo.txt`, `~/.config/desktop-agenda.txt`, wttr.in, your `gh` login for GitHub, the lyrics, the mascots and the bongocat. Nothing in Caelestia is changed and the HUD is hidden meanwhile. It lands as a draft: move anything you like, then *Apply*. The same layout is in the gallery as **Caelestia HUD**.
 
+![The editor on an animated wallpaper, with the Caelestia HUD style widgets and the 7TV search in the panel](captures/editeur-hud.jpg)
+
 Widgets can now be **anchored** by a corner or an edge instead of their center, so they grow away from it like the HUD does: a to-do list gets longer downwards, the player grows upwards when lyrics show up.
 
 Using another shell that draws desktop widgets? Let Tokimy hide them while it runs, so you don't get two layers on top of each other:
@@ -134,6 +142,8 @@ Everything you do in the editor is a **draft**. *Apply* puts it on your desktop.
 By default, widgets use your **shell's color theme**: Caelestia's scheme, or pywal/wallust (`~/.cache/wal/colors.json`), and they follow it when it changes. Tokimy also picks up to five colors from your wallpaper. *Match the wallpaper* applies a style to the whole desktop (*Caelestia theme*, *Subtle*, *One color* or *Multicolor*), or pick a swatch for a single widget. When the wallpaper changes, the colors follow, each one lightened or darkened to stay readable.
 
 The wallpaper is detected with Caelestia, awww/swww and hyprpaper. Otherwise, set it in *Settings*.
+
+**Animated wallpapers** (GIF or WebP, played by Caelestia or awww) work too: widgets stay on top while it moves, and the editor plays it as well. The depth effect needs a still image, so it is off on an animated wallpaper.
 
 ## Themes and gallery
 
@@ -202,7 +212,7 @@ Please keep Tokimy respectful of people's machines: nothing changes the desktop 
 
 Created by [Iro007](https://github.com/elvisali029-boop), with [all contributors](https://github.com/elvisali029-boop/tokimy/graphs/contributors).
 
-Built on [Quickshell](https://quickshell.org) and [Hyprland](https://hyprland.org). Cutout model: IS-Net, via [rembg](https://github.com/danielgatis/rembg). Weather: [Open-Meteo](https://open-meteo.com) and [MET Norway](https://api.met.no). Anime: [AniList](https://anilist.co). Screenshot photo: [Matterhorn at sunset](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0.
+Built on [Quickshell](https://quickshell.org) and [Hyprland](https://hyprland.org). Cutout model: IS-Net, via [rembg](https://github.com/danielgatis/rembg). Weather: [Open-Meteo](https://open-meteo.com) and [MET Norway](https://api.met.no). Anime: [AniList](https://anilist.co). Screenshot photo: [Matterhorn at sunset](https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_%28Unsplash%29.jpg), CC0. Caelestia HUD screenshots: Atheon's wallpapers (an animated night city, and an astronaut [from wallhaven](https://wallhaven.cc/w/g8dm6e)); rights belong to their artists. The to-do, calendar, song and lyrics in them are made up for the demo.
 
 ## License
 
