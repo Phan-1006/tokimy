@@ -569,6 +569,7 @@ Singleton {
     property string decoupe: ""
     property real fondRatio: 16 / 9
     property var luma: []
+    property bool fondAnime: false // GIF ou WebP animé : pas de détourage
     property var masque: [] // part du sujet dans chaque case, même grille que luma
     property int gl: 1
     property int gh: 1
@@ -614,6 +615,7 @@ Singleton {
                     r.fondRatio = v.ratio;
                     r.palette = v.palette;
                     r.luma = v.luma;
+                    r.fondAnime = v.anime === true;
                 }
                 if (v.decoupe !== undefined) {
                     r.masque = v.masque;

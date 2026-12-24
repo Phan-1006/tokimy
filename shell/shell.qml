@@ -90,11 +90,20 @@ ShellRoot {
                 Rectangle { anchors.fill: parent; visible: win.edition; color: "#1b1c20" }
                 Image {
                     anchors.fill: parent
-                    visible: win.edition
-                    source: win.edition && Tokimy.fond ? `file://${Tokimy.fond}` : ""
+                    visible: win.edition && !Tokimy.fondAnime
+                    source: win.edition && Tokimy.fond && !Tokimy.fondAnime ? `file://${Tokimy.fond}` : ""
                     sourceSize.width: 2560
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                }
+                // Un fond animé bouge aussi dans l'éditeur
+                AnimatedImage {
+                    anchors.fill: parent
+                    visible: win.edition && Tokimy.fondAnime
+                    source: win.edition && Tokimy.fond && Tokimy.fondAnime ? `file://${Tokimy.fond}` : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    playing: visible
                 }
                 MouseArea {
                     anchors.fill: parent
