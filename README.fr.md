@@ -16,6 +16,10 @@ le sujet de votre fond d'écran passe devant l'heure.
 
 ![Widgets Tokimy dans le style du HUD de Caelestia sur un fond animé de ville la nuit : météo, à faire, paroles, musique, horloge, agenda, système et GitHub](captures/hud-city.webp)
 
+**▶ Avec le son :** le bureau Caelestia d'Atheon, sur *Remember When* de Wallows, avec les paroles en direct, le bongocat et la mascotte. Tokimy le refait en un clic ([comment](#les-widgets-que-vous-avez-déjà)).
+
+https://github.com/user-attachments/assets/a1d90cfd-1adc-41dc-a143-2d338a4672a3
+
 </div>
 
 Tokimy pose une petite couche de widgets sur votre bureau. Choisissez une horloge, ajoutez quelques widgets, et laissez le sujet de votre fond d'écran passer devant, comme sur l'écran de verrouillage d'un téléphone. Tout se règle à la souris, les couleurs suivent le thème du shell ou le fond d'écran, et l'interface est en anglais par défaut (le français est à un clic, dans *Réglages*).

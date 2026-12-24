@@ -16,6 +16,10 @@ the subject of your wallpaper passes in front of the time.
 
 ![Tokimy widgets in the Caelestia HUD style on an animated night city wallpaper: weather, to-do, lyrics, music, clock, calendar, system and GitHub](captures/hud-city.webp)
 
+**▶ With sound:** Atheon's Caelestia desktop, playing *Remember When* by Wallows, with live lyrics, the bongocat and the mascot. Tokimy rebuilds it in one click ([how](#widgets-you-already-have)).
+
+https://github.com/user-attachments/assets/a1d90cfd-1adc-41dc-a143-2d338a4672a3
+
 </div>
 
 Tokimy is a small, friendly widget layer for your desktop. Pick a clock, drop a few widgets, and let your wallpaper's subject stand in front of them, like on a phone lock screen. Everything is set up with the mouse, colors follow your shell's theme or your wallpaper, and the interface is in English (French is one click away in *Settings*).
