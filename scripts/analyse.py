@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Analyse un fond d'écran. Écrit une ou deux lignes JSON :
-1. tout de suite : {"ratio", "gl", "gh", "luma": [...], "palette": ["#rrggbb", ...]}
+1. tout de suite : {"ratio", "gl", "gh", "luma": [...], "palette": ["#rrggbb", ...], "anime": bool}
 2. si la profondeur est installée : {"decoupe": "<png du sujet, ou vide>", "masque": [...]}
+Un fond animé (GIF, WebP) n'est pas détouré : un sujet figé resterait posé sur l'animation.
 Le résultat ne dépend pas de l'écran : le cadrage est fait à l'affichage.
 """
 import colorsys
@@ -73,14 +74,20 @@ def detourer(img):
 
 def main():
     src = Path(sys.argv[1]).resolve()
-    img = Image.open(src).convert("RGB")
+    img = Image.open(src)
+    anime = bool(getattr(img, "is_animated", False))
+    img = img.convert("RGB")
     ratio = img.width / img.height
     if max(img.size) > 2560:
         img.thumbnail((2560, 2560), Image.LANCZOS)
     print(json.dumps({"ratio": ratio, "gl": GL, "gh": GH, "palette": palette(img),
-                      "luma": [round(v / 255, 2) for v in img.convert("L").resize((GL, GH), Image.BOX).tobytes()]}), flush=True)
+                      "luma": [round(v / 255, 2) for v in img.convert("L").resize((GL, GH), Image.BOX).tobytes()],
+                      "anime": anime}), flush=True)
 
     if not MODELE.exists():
+        return
+    if anime:
+        print(json.dumps({"decoupe": "", "masque": []}), flush=True)
         return
     st = src.stat()
     cle = hashlib.sha256(f"{src}:{st.st_mtime_ns}:{st.st_size}:v1".encode()).hexdigest()[:24]

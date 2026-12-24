@@ -365,6 +365,7 @@ Rectangle {
                         nom: Tokimy.tr("Effet de profondeur", "Depth effect")
                         aide: !Tokimy.profondeurInstallee ? Tokimy.tr("À installer avec : tokimy setup-depth", "Install it with: tokimy setup-depth")
                             : Tokimy.analyseEnCours ? Tokimy.tr("Détourage du fond en cours…", "Cutting out the wallpaper…")
+                            : Tokimy.fondAnime ? Tokimy.tr("Fond animé : la profondeur demande une image fixe.", "Animated wallpaper: depth needs a still image.")
                             : !Tokimy.decoupe ? Tokimy.tr("Aucun sujet net trouvé dans ce fond d'écran.", "No clear subject found in this wallpaper.")
                             : Tokimy.tr("Le sujet de la photo passe devant.", "The photo's subject goes in front.")
                         valeur: p.w?.profondeur ?? false
